@@ -1,0 +1,55 @@
+<mujoco model="RoboInk rail pendulum">
+  <compiler angle="radian"/>
+  <option timestep=".002" integrator="RK4"/>
+  <!-- A constrained rail eliminates the need to resolve wheel contacts.
+       The two explicit inertials set the cart and pendulum dynamics. -->
+  <default>
+    <geom contype="0" conaffinity="0" type="box" rgba=".10 .12 .15 1"/>
+    <default class="roller">
+      <geom type="cylinder" zaxis="0 1 0" size=".056 .022"/>
+    </default>
+    <default class="bearing">
+      <geom type="cylinder" zaxis="0 1 0" size=".029 .025" rgba=".25 .3 .35 1"/>
+    </default>
+  </default>
+  <worldbody>
+    <geom name="bed" size=".88 .20 .024" pos="0 0 -.024"/>
+    <geom name="center" size=".01 .177 .001" pos="0 0 .001"/>
+    <geom name="rail-front" size=".015" type="cylinder" fromto="-.81 -.12 .035 .81 -.12 .035"/>
+    <geom name="rail-back" size=".015" type="cylinder" fromto="-.81 .12 .035 .81 .12 .035"/>
+    <geom name="stop-left" size=".036 .160 .065" pos="-.798 0 .065"/>
+    <geom name="stop-right" size=".036 .160 .065" pos=".798 0 .065"/>
+    <geom name="pad-left" size=".009 .097 .030" pos="-.756 0 .105"/>
+    <geom name="pad-right" size=".009 .097 .030" pos=".756 0 .105"/>
+
+    <body name="cart" pos="0 0 .106">
+      <joint type="slide" name="rail" axis="1 0 0" range="-.56 .56" solreflimit=".008 1"/>
+      <inertial pos="0 0 .014" mass="1" diaginertia=".005 .014 .018"/>
+      <geom size=".187 .095 .036" pos="0 0 .024"/>
+      <geom name="top" size=".156 .088 .012" pos="0 0 .069"/>
+      <geom class="roller" pos="-.115 -.12 0"/>
+      <geom class="roller" pos=".115 -.12 0"/>
+      <geom class="roller" pos="-.115 .12 0"/>
+      <geom class="roller" pos=".115 .12 0"/>
+      <geom name="hub1" class="bearing" pos="-.115 -.12 0"/>
+      <geom name="hub2" class="bearing" pos=".115 -.12 0"/>
+      <geom name="hub3" class="bearing" pos="-.115 .12 0"/>
+      <geom name="hub4" class="bearing" pos=".115 .12 0"/>
+      <geom name="bracket" type="cylinder" zaxis="0 1 0" pos="0 0 .096" size=".071 .081"/>
+      <geom name="axle" type="cylinder" zaxis="0 1 0" pos="0 0 .096" size=".045 .092"/>
+      <geom name="pin" type="cylinder" zaxis="0 1 0" pos="0 0 .096" size=".021 .095"/>
+
+      <body name="pole" pos="0 0 .096">
+        <joint name="lean" type="hinge" axis="0 1 0" range="-1.65 1.65"/>
+        <inertial pos="0 0 .5" mass=".2" diaginertia=".005 .005 .0008"/>
+        <geom name="stem" type="cylinder" pos="0 0 .293" size=".024 .293"/>
+        <geom name="sleeve" type="cylinder" pos="0 0 .109" size=".035 .050"/>
+        <geom name="neck" type="cylinder" pos="0 0 .490" size=".033 .034"/>
+        <geom name="tip" type="sphere" size=".087" pos="0 0 .59" rgba="1 .415 .28 1"/>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <motor name="drive" joint="rail" ctrlrange="-55 55"/>
+  </actuator>
+</mujoco>

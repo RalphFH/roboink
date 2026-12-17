@@ -1,0 +1,78 @@
+<mujoco model="RoboInk planar push">
+  <compiler angle="radian"/>
+  <option timestep="0.002" integrator="implicitfast" cone="elliptic"/>
+  <default>
+    <!-- Only the table, puck and round end of the stylus participate in contact. -->
+    <geom contype="0" conaffinity="0" rgba=".125 .141 .169 1" density="450"/>
+    <default class="trim">
+      <geom rgba=".20 .223 .26 1"/>
+    </default>
+    <default class="servo">
+      <joint damping="1" armature=".05"/>
+      <position kp="850" kv="22"/>
+    </default>
+  </default>
+
+  <worldbody>
+    <geom name="board" type="box" pos="0 .05 -.022" size=".56 .44 .022"
+          rgba=".063 .082 .106 1" contype="1" conaffinity="2"
+          priority="1" friction=".25 .002 .001"/>
+
+    <body name="pedestal" pos=".36 .32 0">
+      <geom type="cylinder" size=".118 .012" pos="0 0 .012"/>
+      <geom type="cylinder" size=".100 .036" pos="0 0 .060" class="trim"/>
+      <geom type="cylinder" size=".086 .008" pos="0 0 .104"/>
+      <body name="turret" pos="0 0 .112" gravcomp="1" childclass="servo">
+        <joint name="pan" axis="0 0 1" armature=".2"/>
+        <geom type="cylinder" size=".075 .048" pos="0 0 .048"/>
+        <geom type="capsule" size=".064" fromto="0 0 .07 0 0 .128"/>
+        <geom type="cylinder" size=".067 .068" pos="0 0 .128" zaxis="0 1 0"/>
+        <geom type="cylinder" size=".048 .070" pos="0 0 .128" zaxis="0 1 0" class="trim"/>
+
+        <body name="upper" pos="0 0 .128" gravcomp="1">
+          <joint name="shoulder" axis="0 -1 0" armature=".2"/>
+          <geom type="capsule" size=".055" fromto="0 0 0 .56 0 0" mass="1.1"/>
+          <geom type="cylinder" size=".067 .063" pos=".56 0 0" zaxis="0 1 0"/>
+          <geom type="cylinder" size=".046 .065" pos=".56 0 0" zaxis="0 1 0" class="trim"/>
+
+          <body name="forearm" pos=".56 0 0" gravcomp="1">
+            <joint name="elbow" axis="0 -1 0" armature=".12"/>
+            <geom type="capsule" size=".047" fromto="0 0 0 .56 0 0" mass=".85"/>
+            <geom type="cylinder" size=".054 .053" pos=".56 0 0" zaxis="0 1 0"/>
+            <geom type="cylinder" size=".036 .055" pos=".56 0 0" zaxis="0 1 0" class="trim"/>
+
+            <body name="wrist" pos=".56 0 0" gravcomp="1">
+              <joint name="wrist" axis="0 -1 0"/>
+              <geom type="capsule" size=".041" fromto="0 0 0 0 0 -.06"/>
+              <geom type="cylinder" size=".046 .012" pos="0 0 -.087" class="trim"/>
+              <body name="stylus" pos="0 0 -.099" gravcomp="1">
+                <geom type="cylinder" size=".033 .017" pos="0 0 -.017"/>
+                <geom type="cylinder" size=".014 .029" pos="0 0 -.060" class="trim"/>
+                <geom name="tip" type="sphere" size=".017" pos="0 0 -.089"
+                      contype="4" conaffinity="2" friction=".045 .001 .001"/>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+
+    <!-- Planar fixture prevents tipping. Vertical travel lets MuJoCo resolve
+         the normal force and friction, even while the mouse pulls sideways. -->
+    <body name="puck" pos="0 0 .028">
+      <joint type="slide" name="x" axis="1 0 0" range="-.42 .32"/>
+      <joint type="slide" name="y" axis="0 1 0" range="-.255 .07"/>
+      <joint type="slide" name="z" axis="0 0 1" range="-.005 .005"/>
+      <joint type="hinge" name="spin" axis="0 0 1" damping=".0002"/>
+      <geom type="cylinder" name="puck" size=".057 .028" mass=".18"
+            rgba="1 .8 .149 1" contype="2" conaffinity="5" friction=".045 .001 .001"/>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <position name="pan" joint="pan" class="servo" kp="3200" kv="155"/>
+    <position name="shoulder" joint="shoulder" class="servo" kp="3200" kv="155"/>
+    <position name="elbow" joint="elbow" class="servo" kp="2000" kv="85"/>
+    <position name="wrist" joint="wrist" class="servo"/>
+  </actuator>
+</mujoco>

@@ -1,0 +1,65 @@
+<mujoco model="RoboInk planar catcher">
+  <compiler angle="radian"/>
+  <option timestep=".002" integrator="implicitfast" cone="elliptic"/>
+  <default>
+    <geom contype="0" conaffinity="0" rgba=".08 .10 .13 1" density="400"/>
+    <default class="wall">
+      <geom type="box" size=".007 .026 .061" contype="1" conaffinity="2" rgba="0 0 0 0" mass=".008" solref=".009 1" friction=".8 .015 .001"/>
+    </default>
+  </default>
+  <worldbody>
+    <geom name="mat" type="box" size=".79 .5 .023" pos="0 0 -.023" contype="1" conaffinity="2"/>
+    <body name="launcher" pos="-.625 0 0">
+      <geom type="cylinder" size=".118 .018" pos="0 0 .018"/>
+      <geom type="cylinder" size=".073 .076" pos="0 0 .106"/>
+      <geom name="nozzle" type="cylinder" size=".079 .045" pos="0 0 .19" euler="0 .36 0"/>
+      <geom name="lip" type="cylinder" size=".086 .012" pos=".016 0 .232" euler="0 .36 0"/>
+    </body>
+    <body name="base" pos=".50 .36 0">
+      <geom type="cylinder" size=".115 .022" pos="0 0 .022"/>
+      <geom type="cylinder" size=".087 .024" pos="0 0 .068"/>
+      <body name="link1" pos="0 0 .10">
+        <joint name="pan" axis="0 0 1" armature=".03"/>
+        <geom type="capsule" size=".044" fromto="0 0 0 .55 0 0"/>
+        <geom type="cylinder" size=".065 .035"/>
+        <geom name="panHub" type="cylinder" size=".032 .008" pos="0 0 .045"/>
+        <body name="link2" pos=".55 0 .055">
+          <joint name="elbow" axis="0 0 1" armature=".03"/>
+          <geom type="capsule" size=".035" fromto="0 0 0 .55 0 0"/>
+          <geom type="cylinder" size=".055 .041"/>
+          <geom name="elbowHub" type="cylinder" size=".029 .006" pos="0 0 .043"/>
+          <body name="cup" pos=".55 0 .024">
+            <geom type="cylinder" size=".072 .02"/>
+            <geom name="floor" type="cylinder" size=".122 .008" pos="0 0 .01" mass=".07" contype="1" conaffinity="2" solref=".009 1" friction=".8 .02 .001"/>
+            <geom name="shell" type="cylinder" size=".133 .055" pos="0 0 .075" mass=".001"/>
+            <geom name="rim" type="cylinder" size=".134 .004" pos="0 0 .137" mass=".001"/>
+            <geom class="wall" pos="0.126000 0.000000 .076" euler="0 0 0.000000"/>
+            <geom class="wall" pos="0.116409 0.048218 .076" euler="0 0 0.392699"/>
+            <geom class="wall" pos="0.089095 0.089095 .076" euler="0 0 0.785398"/>
+            <geom class="wall" pos="0.048218 0.116409 .076" euler="0 0 1.178097"/>
+            <geom class="wall" pos="0.000000 0.126000 .076" euler="0 0 1.570796"/>
+            <geom class="wall" pos="-0.048218 0.116409 .076" euler="0 0 1.963495"/>
+            <geom class="wall" pos="-0.089095 0.089095 .076" euler="0 0 2.356194"/>
+            <geom class="wall" pos="-0.116409 0.048218 .076" euler="0 0 2.748894"/>
+            <geom class="wall" pos="-0.126000 0.000000 .076" euler="0 0 3.141593"/>
+            <geom class="wall" pos="-0.116409 -0.048218 .076" euler="0 0 3.534292"/>
+            <geom class="wall" pos="-0.089095 -0.089095 .076" euler="0 0 3.926991"/>
+            <geom class="wall" pos="-0.048218 -0.116409 .076" euler="0 0 4.319690"/>
+            <geom class="wall" pos="-0.000000 -0.126000 .076" euler="0 0 4.712389"/>
+            <geom class="wall" pos="0.048218 -0.116409 .076" euler="0 0 5.105088"/>
+            <geom class="wall" pos="0.089095 -0.089095 .076" euler="0 0 5.497787"/>
+            <geom class="wall" pos="0.116409 -0.048218 .076" euler="0 0 5.890486"/>
+          </body>
+        </body>
+      </body>
+    </body>
+    <body name="ball" pos="-.59 0 .29">
+      <freejoint/>
+      <geom name="ball" type="sphere" size=".04" mass=".07" contype="2" conaffinity="1" solref=".009 1"/>
+    </body>
+  </worldbody>
+  <actuator>
+    <position joint="pan" kp="1500" kv="57"/>
+    <position joint="elbow" kp="980" kv="29"/>
+  </actuator>
+</mujoco>
