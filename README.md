@@ -1,14 +1,26 @@
 # RoboInk
 
-[中文说明](README.zh-CN.md)
+**Interactive 3D robot demos for project pages and live talks.** Turn a MuJoCo scene or a recorded trajectory into line art that visitors can orbit, slow down and replay. With a live controller, they can move objects and see the robot respond.
 
-**Interactive robotics experiments for the browser.** Move a bowl while the arm is carrying another, interrupt a push, or switch off a neural controller mid-demo. MuJoCo runs locally in WebAssembly. Three.js renders each frame in WebGL 2.
+[Open the live gallery](https://ralphfh.github.io/roboink/) · [Embed a demo](#embed-a-task) · [Offline download](https://github.com/RalphFH/roboink/releases/tag/v0.2.0) · [中文说明](README.zh-CN.md)
 
-| [Bowl stack](src/bowls.js) | [Ball catch](src/catch.js) |
+| [Bowl stack](https://ralphfh.github.io/roboink/#bowls) | [Ball catch](https://ralphfh.github.io/roboink/#catch) |
 | --- | --- |
 | ![Vacuum gripper carrying a coral bowl to a blue bowl](docs/preview.png) | ![Orange ball in flight toward a moving catcher](docs/catch.png) |
-| [Puck push](src/push.js) | [Pole balance](src/balance.js) |
+| [Puck push](https://ralphfh.github.io/roboink/#push) | [Pole balance](https://ralphfh.github.io/roboink/#balance) |
 | ![Arm pushing a yellow puck toward a target](docs/push.png) | ![Cart recovering from a disturbance](docs/balance.png) |
+
+## Embed a task
+
+Paste this snippet into a project page to show the [ball catch demo](https://ralphfh.github.io/roboink/?embed=1&task=catch). The simulation and rendering run in the visitor’s browser.
+
+```html
+<iframe src="https://ralphfh.github.io/roboink/?embed=1&amp;task=catch" title="Catch a flying ball"
+        allowfullscreen loading="lazy"
+        style="width:100%; aspect-ratio:1.56; min-height:320px; border:0; border-radius:16px"></iframe>
+```
+
+`embed=1` hides the task list and recording tools. Set `task` to `bowls`, `catch`, `push` or `balance`. A URL fragment such as `#push` takes precedence. Add `paused=1` to start paused or `view=solid` or `view=regions` for other rendering modes. For your own site, run `npm run build`, check it locally with `npm run preview`, and host the contents of `dist/` in a static directory. Replace the gallery URL in the snippet with that directory. This repository serves its built files from the `gh-pages` branch. Updating `main` alone does not redeploy the site.
 
 ## Run locally
 
@@ -21,7 +33,7 @@ npm run dev
 
 Open the loopback URL printed by Vite. For a conference talk or a laptop without a network connection, run `npm run standalone` and double-click `portable/RoboInk.html`. The file contains the engine, viewer, models and weights.
 
-## Try the four experiments
+## Explore the gallery
 
 | Task | Try this | What controls it |
 | --- | --- | --- |
@@ -35,32 +47,6 @@ Open the loopback URL printed by Vite. For a conference talk or a laptop without
 Drag the background to orbit, hold Shift while dragging to pan, or pinch/scroll to zoom. Choose **Ink**, **Solid** or **IDs** to inspect the outlines. Space toggles playback when the scene has focus. R resets the task, C resets the camera and F toggles fullscreen.
 
 **Record → Stop** captures up to 60 simulated seconds of joint poses. Scrub the replay, save a JSON file, or press **Live** to return to the controller. Open a saved recording from the matching task. Playback interpolates joint configurations and runs forward kinematics. It does not reconstruct contact forces, actuator history or independent mocap poses.
-
-## Reproduce the learned controllers
-
-```sh
-npm run train
-npm test
-```
-
-Training uses deterministic samplers and Adam in Node.js. The command overwrites both JSON weight files. The two small networks use separate supervised targets.
-
-- [Catch training](tools/train_catch.js) samples projectile states and computes analytic landing labels at a height of 0.258 m. The network takes `[p, z, v_p, v_z]` for each horizontal axis and predicts that axis's landing coordinate. The mean absolute error was 5.22 mm on 5,000 fresh synthetic states. The [simulation tests](test/catch.test.js) also check that the ball stays in the catcher after each of the five preset throws and three manual drops.
-- [Balance training](tools/train_balance.js) fits a bounded pole-placement controller on synthetic states. The network outputs a normalized motor command. The [simulation tests](test/balance.test.js) check recovery to within 1 cm and 0.01 rad after 2.5 simulated seconds across 32 initial states, plus impulse and drag recovery.
-
-Both test suites include a control with the learned output layer zeroed. The checks cover these simulated fixtures. Extreme disturbances and late drops can still fail.
-
-## Embed a task
-
-Run `npm run build` and copy the contents of `dist/` to a static directory on your site. Use `npm run preview` to check the build locally. The example assumes the directory is called `roboink`.
-
-```html
-<iframe src="./roboink/?embed=1&amp;task=catch" title="Catch a flying ball"
-        allowfullscreen loading="lazy"
-        style="width:100%; aspect-ratio:1.56; min-height:320px; border:0; border-radius:16px"></iframe>
-```
-
-`embed=1` hides the task list and recording tools. Set `task` to `bowls`, `catch`, `push` or `balance`. A URL fragment such as `#push` takes precedence. Add `paused=1` to start paused or `view=solid` or `view=regions` for other rendering modes. Build outputs stay local until you deploy them.
 
 ## Bring your own robot
 
@@ -105,6 +91,20 @@ The viewer supports rigid primitives and triangle meshes. It omits textures, tra
 ### Check what you share
 
 Git ignores `public/local/`. The production build copies only the declared task inputs, the icon and dependency notices from `public/`. The offline file also embeds the selected data. **Anyone receiving the build can read the included weights and recordings.** To show only a rollout, remove the live code and weights from the project configuration before building. A task URL or hidden navigation does not limit which configured assets are packaged.
+
+## Reproduce the learned controllers
+
+```sh
+npm run train
+npm test
+```
+
+Training uses deterministic samplers and Adam in Node.js. The command overwrites both JSON weight files. The two small networks use separate supervised targets.
+
+- [Catch training](tools/train_catch.js) samples projectile states and computes analytic landing labels at a height of 0.258 m. The network takes `[p, z, v_p, v_z]` for each horizontal axis and predicts that axis's landing coordinate. The mean absolute error was 5.22 mm on 5,000 fresh synthetic states. The [simulation tests](test/catch.test.js) also check that the ball stays in the catcher after each of the five preset throws and three manual drops.
+- [Balance training](tools/train_balance.js) fits a bounded pole-placement controller on synthetic states. The network outputs a normalized motor command. The [simulation tests](test/balance.test.js) check recovery to within 1 cm and 0.01 rad after 2.5 simulated seconds across 32 initial states, plus impulse and drag recovery.
+
+Both test suites include a control with the learned output layer zeroed. The checks cover these simulated fixtures. Extreme disturbances and late drops can still fail.
 
 ## Credits
 

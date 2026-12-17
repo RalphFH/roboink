@@ -2,7 +2,7 @@
   "name": "roboink",
   "version": "0.2.0",
   "private": true,
-  "description": "Interactive robotics demos with MuJoCo, neural controllers and a line-art renderer.",
+  "description": "Embeddable 3D robot demos with line art, live interaction and motion replay.",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",

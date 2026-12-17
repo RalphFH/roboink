@@ -1,14 +1,29 @@
 # RoboInk
 
-[English](README.md)
+**为论文主页和现场报告制作可交互的 3D 机器人演示。** 导入 MuJoCo 场景或已有轨迹，观众就能旋转视角、慢放和回看动作。接入实时控制器后，还能拖动物体，观察机器人如何应对扰动。
 
-把 MuJoCo 任务嵌入论文主页，或者导出为可离线打开的单个 HTML。你可以拖动物体，切换神经网络，观察控制器如何响应扰动，也可以录制和回放轨迹。仿真、推理和 WebGL 2 渲染都在浏览器里运行。
+[打开在线演示](https://ralphfh.github.io/roboink/) · [嵌入项目网页](#嵌入项目网页) · [下载离线版](https://github.com/RalphFH/roboink/releases/tag/v0.2.0) · [English](README.md)
 
-| [三碗套叠](src/bowls.js) | [机械臂接球](src/catch.js) |
+| [三碗套叠](https://ralphfh.github.io/roboink/#bowls) | [机械臂接球](https://ralphfh.github.io/roboink/#catch) |
 | --- | --- |
 | ![吸盘将红碗移到蓝碗上方](docs/preview.png) | ![球的实际飞行轨迹和移动中的接球碗](docs/catch.png) |
-| [推盘](src/push.js) | [倒立摆](src/balance.js) |
+| [推盘](https://ralphfh.github.io/roboink/#push) | [倒立摆](https://ralphfh.github.io/roboink/#balance) |
 | ![机械臂将黄盘推向目标](docs/push.png) | ![小车移动以恢复平衡](docs/balance.png) |
+
+## 嵌入项目网页
+
+把下面这段 HTML 粘贴到论文主页，就能嵌入[接球演示](https://ralphfh.github.io/roboink/?embed=1&task=catch)。仿真和渲染都在访客的浏览器里完成。
+
+```html
+<iframe src="https://ralphfh.github.io/roboink/?embed=1&amp;task=catch" title="Interactive robot demo" allowfullscreen
+        loading="lazy" style="width:100%; aspect-ratio:1.56; min-height:320px; border:0; border-radius:16px"></iframe>
+```
+
+`task` 可选 bowls、catch、push、balance，URL 中的 `#push` 等片段优先。可加 `&paused=1` 暂停起播，`&view=solid` 或 `&view=regions` 切换初始画风。嵌入模式隐藏任务栏和录制工具。
+
+如果要自行托管，运行 `npm run build`，通过 `npm run preview` 在本地检查效果。将 `dist/` 下的文件部署到静态目录，用该目录的网址替换上面代码中的演示地址。当前仓库通过 `gh-pages` 分支发布网页，单独推送 `main` 不会更新站点。
+
+**数据范围**　Git 默认忽略 `public/local/`。生产构建只从 public 复制配置中列出的任务资源、图标和依赖许可。单文件也会内嵌所有配置的任务、数据和前端代码。**拿到构建文件的人都能读取内含的权重和轨迹**。URL 只决定打开哪个任务。仅展示轨迹时，请从配置中移除 weights、live 和其他无需分发的任务。模板没有自动部署流程。
 
 ## 快速开始
 
@@ -21,7 +36,7 @@ npm run dev
 
 打开终端显示的本地地址。使用支持 WebGL 2 的浏览器。要离线演示，运行 `npm run standalone`，双击生成的 **`portable/RoboInk.html`**。这个文件包含仿真引擎、渲染器和所选任务的数据，无需启动服务。常规网页构建使用 `npm run build`，预览使用 `npm run preview`。
 
-### 四个实验
+### 四个示例
 
 | 任务 | 怎么玩 | 控制方式 |
 | --- | --- | --- |
@@ -33,13 +48,6 @@ npm run dev
 接球和倒立摆都有 **MLP on / off** 开关。关闭时，接球臂保持起始姿态，倒立摆电机输出为零。每次切换都会重新开始当前预设抛球或恢复初始摆角。手动施加的扰动不会自动重放。
 
 拖动空白处旋转视角，滚轮或双指缩放，Shift + 拖动平移。用 **Ink / Solid / IDs** 切换线稿、实体和区域编号。**Record → Stop** 录制最多 60 秒仿真时间，随后可拖动进度条、下载 JSON 或回到 **Live**。在对应任务中用文件夹按钮打开旧轨迹。按空格播放或暂停，R 重置任务，C 重置视角，F 全屏。
-
-### 重训与验证
-
-仓库里已包含两套独立训练的权重。运行 `npm run train` 会使用固定种子和 Adam 重新训练，覆盖 `public/catch.json` 和 `public/balance.json`。运行 `npm test` 会用 MuJoCo WASM 检查任务、控制逻辑、加载、渲染所用几何变换和轨迹插值。
-
-- [接球网络](tools/train_catch.js)用合成抛体状态和解析落点监督训练，输入为单个水平轴上的位置、球高、该轴速度和竖直速度，预测球落到 0.258 米高度时的水平坐标。5,000 个留出状态的单轴平均绝对误差为 5.22 毫米。[仿真测试](test/catch.test.js)另行检查五次预设抛球和三次手动落球后球是否留在碗里。
-- [倒立摆网络](tools/train_balance.js)学习模仿极点配置得到的线性反馈控制器。[仿真测试](test/balance.test.js)检查 32 组初始条件，2.5 秒后小车位置偏差均小于 1 厘米，摆角偏差均小于 0.01 弧度。两套网络都做了输出层置零对照。这些结果仅覆盖给定的仿真条件，过晚松手或过强扰动仍可能失败。
 
 ## 换成你的任务
 
@@ -106,18 +114,12 @@ function createMyController(ctx) {
 - `style({name, body, bodyId, index, group, rgba})` 按 geom 设置外观。相同的 `region` 值会合并区域。用 `hidden: true` 隐藏碰撞代理，`stroke` 控制描边亮度，`ink` 与 `solid` 可用十六进制颜色或 0–1 RGB 数组。
 - 可用 `profile` 给出半径和高度组成的点列，生成碗壁这样的旋转曲面。支持 box、sphere、capsule、cylinder、ellipsoid、plane 和三角网格。渲染器使用纯色和正交投影，不显示纹理、透明混合、柔性体、肌腱、地形或 SDF。相机 Z 轴朝上，空间单位为米。样例的点阵和目标圈假定桌面位于 z=0。
 
-## 嵌入项目网页
+## 复现示例控制器
 
-将构建后的 dist 内容放入站点的一个子目录。资源使用相对路径，服务器需正确返回 .wasm 文件。以下示例假定目录名为 roboink。
+仓库里已包含两套独立训练的权重。运行 `npm run train` 会使用固定种子和 Adam 重新训练，覆盖 `public/catch.json` 和 `public/balance.json`。运行 `npm test` 会用 MuJoCo WASM 检查任务、控制逻辑、加载、渲染所用几何变换和轨迹插值。
 
-```html
-<iframe src="./roboink/?embed=1&amp;task=catch" title="Interactive robot demo" allowfullscreen
-        loading="lazy" style="width:100%; aspect-ratio:1.56; min-height:320px; border:0; border-radius:16px"></iframe>
-```
-
-`task` 可选 bowls、catch、push、balance，URL 中的 `#push` 等片段优先。可加 `&paused=1` 暂停起播，`&view=solid` 或 `&view=regions` 切换初始画风。嵌入模式隐藏任务栏和录制工具。
-
-**数据范围**　Git 默认忽略 `public/local/`。生产构建只从 public 复制配置中列出的任务资源、图标和依赖许可。单文件也会内嵌所有配置的任务、数据和前端代码。**拿到构建文件的人都能读取内含的权重和轨迹**。URL 只决定打开哪个任务。仅展示轨迹时，请从配置中移除 weights、live 和其他无需分发的任务。模板没有自动部署流程。
+- [接球网络](tools/train_catch.js)用合成抛体状态和解析落点监督训练，输入为单个水平轴上的位置、球高、该轴速度和竖直速度，预测球落到 0.258 米高度时的水平坐标。5,000 个留出状态的单轴平均绝对误差为 5.22 毫米。[仿真测试](test/catch.test.js)另行检查五次预设抛球和三次手动落球后球是否留在碗里。
+- [倒立摆网络](tools/train_balance.js)学习模仿极点配置得到的线性反馈控制器。[仿真测试](test/balance.test.js)检查 32 组初始条件，2.5 秒后小车位置偏差均小于 1 厘米，摆角偏差均小于 0.01 弧度。两套网络都做了输出层置零对照。这些结果仅覆盖给定的仿真条件，过晚松手或过强扰动仍可能失败。
 
 ## 来源
 
