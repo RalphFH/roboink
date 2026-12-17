@@ -9,11 +9,24 @@
   <link rel="stylesheet" href="./src/style.css">
 </head>
 <body>
+  <aside id="library" aria-label="Task library">
+    <div class="brand"><img src="./mark.svg" width="30" height="30" alt="">RoboInk</div>
+    <div class="eyebrow">Tasks</div>
+    <nav id="tasks" aria-label="Choose a task"></nav>
+    <section id="inspector">
+      <h2 class="eyebrow">Controller</h2>
+      <strong id="method"></strong>
+      <p id="detail"></p>
+    </section>
+    <div class="engine"><i></i>MuJoCo WASM</div>
+  </aside>
   <main>
     <canvas id="scene" aria-label="Interactive robot. Drag to orbit, scroll to zoom."></canvas>
     <header>
-      <div class="brand"><img src="./mark.svg" width="29" height="29" alt="">RoboInk</div>
-      <h1 id="title"></h1>
+      <div class="heading">
+        <h1 id="title"></h1>
+        <p id="description"></p>
+      </div>
       <div class="segmented" role="group" aria-label="Rendering style">
         <button data-view="ink" aria-pressed="true">Ink</button>
         <button data-view="solid" aria-pressed="false">Solid</button>
@@ -23,6 +36,9 @@
     <div id="notice" role="status">Loading MuJoCo…</div>
     <div id="tools" hidden>
       <div id="status"><i></i><span id="mode">Live</span><span id="phase"></span></div>
+      <button id="network" role="switch" aria-label="MLP controller" aria-checked="true" hidden>
+        <span>MLP on</span><i></i>
+      </button>
       <div class="help">
         <span id="drag"></span><span id="target"></span><span id="orbit">Drag to orbit · Scroll to zoom</span>
       </div>
@@ -42,6 +58,7 @@
           </button>
           <button id="speed" title="Change playback speed" aria-label="Change playback speed">1×</button>
         </div>
+        <button id="action" hidden></button>
         <div class="bar middle">
           <button id="record" title="Record a trajectory" aria-label="Record trajectory"><i></i><span>Record</span></button>
           <button id="back" aria-label="Return to live simulation" title="Return to live simulation" hidden>Live</button>

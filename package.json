@@ -1,14 +1,15 @@
 {
   "name": "roboink",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "An embeddable MuJoCo viewer for interactive robot demos and trajectory playback.",
+  "description": "Interactive robotics demos with MuJoCo, neural controllers and a line-art renderer.",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --test test/*.test.js",
+    "train": "node tools/train_catch.js && node tools/train_balance.js",
     "standalone": "npm run build && node tools/pack.mjs"
   },
   "engines": {

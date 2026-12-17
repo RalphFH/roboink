@@ -1,8 +1,13 @@
+import { bowlsProject } from './bowls.js'
+import { balanceProject } from './balance.js'
+import { catchProject } from './catch.js'
 import { createPush } from './push.js'
 
 // Replace this object to adapt the viewer. XML, recording & weights paths are relative to public/.
 // For a recording-only page, set recording and omit live and interaction.
-export const project = {
+const pushProject = {
+  id: 'push', method: 'Feedback + IK',
+  description: 'A four-joint arm moves behind the puck and pushes it toward the mint target.',
   title: 'Puck push',
   xml: 'push.xml',
   assets: [],                 // relative to the XML, e.g. ['meshes/link.stl']
@@ -31,4 +36,18 @@ export const project = {
       solid: rgba[0] > .18 ? '#505963' : '#cdd7e0',
     }
   },
+}
+
+// For one task, export its config directly. For a gallery give every task an id.
+export const project = {
+  tasks: [
+    { ...bowlsProject, labels:{success:'Stack complete'}, short:'Stack',
+      detail:'The arm steers a suction cup using inverse kinematics. Each bowl stays upright on three slide joints. Switchable MuJoCo constraints model suction and seating. A stack slides as one unit.' },
+    { ...catchProject, short:'Catch',
+      detail:'At 50 Hz, a 4 → 24 → 1 MLP predicts each landing coordinate from position and velocity. Inverse kinematics moves the bowl. Switch the MLP off to hold the arm still.' },
+    { ...pushProject, short:'Push',
+      detail:'Each physics step, the controller recomputes the line through the puck and its target. A small offset keeps the tip in contact. Dragging applies a spring force and triggers a fresh approach.' },
+    { ...balanceProject, short:'Balance', action:'Nudge', labels:{failed:'Fell'},
+      detail:'A 4 → 12 → 1 MLP learned to imitate a stabilizing feedback law. It reads cart position, pole angle and both velocities at 100 Hz. Switch it off to cut motor force.' },
+  ],
 }

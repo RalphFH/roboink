@@ -172,5 +172,11 @@ export function createInkRenderer(canvas, lineWidth = 1.9) {
     solid.value = name === 'solid'
     for (const mesh of meshes) mesh.material.userData.update(solid.value)
   }
-  return { resize, draw, style, shared }
+  function dispose() {
+    source.dispose()
+    drawing.dispose()
+    for (const quad of [pass,final]) { quad.geometry.dispose(); quad.material.dispose() }
+    gl.dispose()
+  }
+  return { resize, draw, style, shared, dispose }
 }

@@ -2,7 +2,7 @@
 // explicitly named scene assets. Do not recursively bundle the public folder.
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { resolve, sep } from 'node:path'
-import { project } from '../src/project.js'
+import { projects, assetPaths } from '../src/catalog.js'
 
 const dist = resolve('dist')
 function read(path, encoding = 'utf8') {
@@ -10,9 +10,7 @@ function read(path, encoding = 'utf8') {
   if (!file.startsWith(dist + sep)) throw new Error('Asset outside dist: ' + path)
   return readFileSync(file,encoding)
 }
-const folder = project.xml.slice(0,project.xml.lastIndexOf('/')+1)
-const assets = (project.assets ?? []).map(path => folder + path)
-const files = [project.xml, ...assets, project.recording, project.weights].filter(Boolean)
+const files = [...new Set(projects.flatMap(assetPaths))]
 const wasm = readdirSync('dist/assets').find(path => /^mujoco-.*\.wasm$/.test(path))
 if (!wasm) throw new Error('MuJoCo WASM asset missing. Run npm run build first.')
 const bundle = {

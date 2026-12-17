@@ -1,14 +1,19 @@
 import loadMujoco from '@mujoco/mujoco'
 import wasmURL from '@mujoco/mujoco/mujoco.wasm?url'
 import { loadModel, createReplay } from './rollout.js'
-import { project } from './project.js'
+import { projects, resolveProject } from './catalog.js'
+import { createNavigation } from './navigation.js'
 import { createViewer, bindInteraction } from './viewer.js'
 
 const $ = id => document.getElementById(id)
 const params = new URLSearchParams(location.search)
 document.body.classList.toggle('embed',params.get('embed') === '1')
-$('title').textContent = project.title
-document.title = project.title + ' · RoboInk'
+document.body.classList.toggle('single', projects.length === 1)
+let styleName = params.get('view') || 'ink'
+function currentProject() { return resolveProject(location.hash.slice(1) || params.get('task')) }
+const nav = createNavigation(projects, project => {
+  if (currentProject() !== project) location.hash = project.id
+})
 
 const bundle = JSON.parse($('bundle')?.textContent || 'null')
 function decode(base64) {
@@ -35,10 +40,29 @@ function showError(error) {
   $('notice').classList.add('error')
 }
 
+let runtime, generation=0, cleanup
 async function init() {
+  const request = ++generation
+  cleanup?.()
+  cleanup = null
+  const project = currentProject()
+  nav(project,true)
+  $('title').textContent = project.title
+  document.title = project.title + ' · RoboInk'
+  $('description').textContent = project.description || ''
+  $('description').dataset.method = project.method || ''
+  $('method').textContent = project.method || ''
+  $('detail').textContent = project.detail || ''
+  $('tools').hidden = true
+  $('notice').hidden = false
+  $('notice').classList.remove('error')
+  $('notice').textContent = 'Loading ' + project.title + '…'
+  const life = new AbortController()
+  const signal = life.signal
+  let raf, errorTimer
   const folder = project.xml.slice(0,project.xml.lastIndexOf('/') + 1)
   const [mj,xml,assets,initial,weights] = await Promise.all([
-    loadMujoco(bundle ? { wasmBinary:decode(bundle.wasm) } : { locateFile: () => wasmURL }),
+    runtime ??= loadMujoco(bundle ? { wasmBinary:decode(bundle.wasm) } : { locateFile: () => wasmURL }),
     asset(project.xml,'text'),
     Promise.all((project.assets ?? []).map(async path => [
       path, new Uint8Array(await asset(folder + path,'arrayBuffer')),
@@ -46,18 +70,23 @@ async function init() {
     project.recording ? asset(project.recording,'json') : null,
     project.weights ? asset(project.weights,'json') : null,
   ])
+  if (request !== generation) return
   const model = loadModel(mj,xml,Object.fromEntries(assets))
   const data = new mj.MjData(model)
   const ctx = {mj,model,data,weights}
+  const release = () => { data.delete(); model.delete() }
+  cleanup = release
   const opt = model.opt
   const dt = opt.timestep
   opt.delete()
   const live = project.live ? await project.live(ctx) : null
+  if (request !== generation) return
   if (!live && !initial) throw new Error('Provide a live controller or a recording in project.js')
   const view = createViewer($('scene'),ctx,project)
-  let paused = params.get('paused') === '1', speed = 1, dirty = true
+  let paused = params.get('paused') === '1', speed = project.rate ?? 1, dirty = true
+  $('speed').textContent = speed + '×'
   let replay, clip, capture, last, bank = 0, ticks = 0
-  let auto = true, atGoal = 0, index = 0
+  let auto = true, atGoal = 0, index = 0, idleTime = 0
   const spec = project.interaction
   const stride = Math.max(1,Math.round(.02/dt))
 
@@ -70,9 +99,27 @@ async function init() {
     dirty = true
   }
   const cancelDrag = spec && live ? bindInteraction($('scene'),view,spec,live,
-    () => !replay, () => { auto = false; pause(false) }) : () => {}
+    () => !replay, () => { auto = false; atGoal = 0; pause(false) }, signal) : () => {}
+  cleanup = () => {
+    cancelAnimationFrame(raf)
+    clearTimeout(errorTimer)
+    life.abort()
+    cancelDrag()
+    view.dispose()
+    release()
+  }
 
   function controls() {
+    nav(project, !!capture)
+    $('action').textContent = project.action || ''
+    $('action').hidden = !!replay || !project.action || (!!capture && !!live.next)
+    $('network').hidden = !!replay || !live?.setNetwork
+    if (live?.setNetwork) {
+      $('network').disabled = !!capture
+      $('network').setAttribute('aria-checked',String(live.network))
+      $('network').querySelector('span').textContent = live.network ? 'MLP on' : 'MLP off'
+      $('network').title = (live.network ? 'Disable' : 'Enable') + ' the network and restart this trial'
+    }
     document.body.classList.toggle('replay',!!replay)
     $('back').hidden = !live || !replay
     $('save').hidden = $('timeline').hidden = !replay
@@ -82,12 +129,16 @@ async function init() {
     $('record').querySelector('span').textContent = capture ? 'Stop' : 'Record'
     $('record').title = capture ? 'Stop and replay' : 'Record trajectory'
     $('record').setAttribute('aria-label',$('record').title)
-    $('drag').hidden = $('target').hidden = !spec
+    $('drag').hidden = !spec?.hint
+    $('target').hidden = !spec?.goalHint
     $('drag').textContent = spec?.hint ?? ''
     $('target').textContent = spec?.goalHint ?? ''
     dirty = true
   }
   function startReplay(recording) {
+    if (recording?.task && recording.task !== project.id) {
+      throw new Error('Open this recording in the “'+(projects.find(p=>p.id===recording.task)?.title ?? recording.task)+'” task.')
+    }
     if (recording?.goals != null && (!Array.isArray(recording.goals) ||
       recording.goals.length !== recording.qpos?.length ||
       recording.goals.some(g => !Array.isArray(g) || g.length !== 2 || !g.every(Number.isFinite)))) {
@@ -104,7 +155,7 @@ async function init() {
   }
   function reset() {
     cancelDrag()
-    bank = ticks = index = atGoal = 0
+    bank = ticks = index = atGoal = idleTime = 0
     auto = true
     if (replay) replay.reset()
     else live.reset()
@@ -114,14 +165,32 @@ async function init() {
     capture.qpos.push(Array.from(data.qpos))
     if (capture.goals) capture.goals.push([...live.goal])
   }
+  function nextTrial() {
+    cancelDrag()
+    if (live.next) live.next()
+    else live.reset()
+    atGoal = idleTime = 0
+    auto = true
+  }
+  function finished() {
+    return live.phase === 'failed' || (project.repeat && live.phase === 'success')
+  }
   function step() {
     live.step()
-    if (auto && spec?.goals?.length) {
+    if (finished() && !capture) {
+      atGoal += dt
+      if (atGoal >= (project.delay ?? (live.phase === 'failed' ? 1.6 : 2.5))) nextTrial()
+    } else if (auto && spec?.goals?.length) {
       atGoal = live.phase === 'success' ? atGoal + dt : 0
       if (atGoal > 2.5) {
         live.setGoal(...spec.goals[index++ % spec.goals.length])
         atGoal = 0
       }
+    }
+    else atGoal = 0
+    if (auto && live.perturb && !capture && (idleTime += dt) > 4) {
+      live.perturb()
+      idleTime=0
     }
     if (capture && ++ticks % stride === 0) {
       sample()
@@ -141,11 +210,26 @@ async function init() {
       $('phase').textContent = clip.qpos.length + ' frames'
     } else {
       const labels = { approach:'Approach', push:'Pushing', success:'On target', drag:'Dragging' }
-      const label = labels[live.phase] ?? live.phase ?? ''
+      const label = project.labels?.[live.phase] ?? labels[live.phase] ?? live.phase ?? ''
       $('phase').textContent = capture ? (ticks*dt).toFixed(1)+'s' : label
     }
   }
 
+  $('network').onclick = () => {
+    cancelDrag()
+    live.setNetwork(!live.network)
+    bank = atGoal = idleTime = 0
+    auto = true
+    pause(false)
+    controls()
+  }
+  $('action').onclick = () => {
+    cancelDrag()
+    atGoal=idleTime=0
+    if (live.perturb) { live.perturb(); auto=false }
+    else live.next?.()
+    pause(false)
+  }
   $('play').onclick = () => pause(!paused)
   $('reset').onclick = reset
   $('home').onclick = () => view.home()
@@ -158,8 +242,10 @@ async function init() {
   }
   $('record').onclick = () => {
     if (capture) { startReplay(capture); return }
+    if (finished()) nextTrial()
     ticks = 0
-    capture = { fps: 1/(dt*stride), qpos: [] }
+    capture = { task:project.id, fps: 1/(dt*stride), qpos: [] }
+    if (live.setNetwork) capture.network = live.network
     if (live.goal) capture.goals = []
     sample()
     pause(false)
@@ -175,7 +261,7 @@ async function init() {
   $('save').onclick = () => {
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([JSON.stringify(clip)], {type:'application/json'}))
-    a.download = 'rollout.json'
+    a.download = (project.id || 'roboink')+'-rollout.json'
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href),1000)
   }
@@ -184,26 +270,29 @@ async function init() {
     const file = e.target.files[0]
     if (!file) return
     try {
-      startReplay(JSON.parse(await file.text()))
+      const input = JSON.parse(await file.text())
+      if (signal.aborted) return
+      startReplay(input)
       $('notice').hidden = true
     } catch (error) {
       showError(error)
-      setTimeout(() => { $('notice').hidden = true },4000)
+      errorTimer = setTimeout(() => { $('notice').hidden = true },4000)
     } finally { e.target.value = '' }
   }
   const tabs = [...document.querySelectorAll('[data-view]')]
   for (const tab of tabs) tab.onclick = () => {
-    view.style(tab.dataset.view)
+    styleName = tab.dataset.view
+    view.style(styleName)
     tabs.forEach(b => b.setAttribute('aria-pressed',String(b===tab)))
     dirty = true
   }
-  ;(tabs.find(b => b.dataset.view === params.get('view')) || tabs[0]).click()
+  ;(tabs.find(b => b.dataset.view === styleName) || tabs[0]).click()
   window.addEventListener('keydown',e => {
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.target.matches('input') || (e.code === 'Space' && e.target.matches('button'))) return
     const key = {Space:'play',KeyR:'reset',KeyC:'home',KeyF:'screen'}[e.code]
     if (key) { e.preventDefault(); $(key).click() }
-  })
-  document.addEventListener('visibilitychange',() => { last = null; cancelDrag() })
+  },{signal})
+  document.addEventListener('visibilitychange',() => { last = null; cancelDrag() },{signal})
   if (initial) {
     startReplay(initial)
     pause(params.get('paused') === '1')
@@ -229,9 +318,16 @@ async function init() {
         dirty = true
       }
       draw()
-      requestAnimationFrame(frame)
+      raf = requestAnimationFrame(frame)
     } catch (error) { showError(error) }
   }
-  requestAnimationFrame(frame)
+  raf = requestAnimationFrame(frame)
 }
-init().catch(showError)
+function switchTask() {
+  init().catch(error=>{
+    nav(currentProject(),false)
+    showError(error)
+  })
+}
+window.addEventListener('hashchange',switchTask)
+switchTask()

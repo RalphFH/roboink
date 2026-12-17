@@ -1,0 +1,124 @@
+# RoboInk
+
+[English](README.md)
+
+把 MuJoCo 任务嵌入论文主页，或者导出为可离线打开的单个 HTML。你可以拖动物体，切换神经网络，观察控制器如何响应扰动，也可以录制和回放轨迹。仿真、推理和 WebGL 2 渲染都在浏览器里运行。
+
+| [三碗套叠](src/bowls.js) | [机械臂接球](src/catch.js) |
+| --- | --- |
+| ![吸盘将红碗移到蓝碗上方](docs/preview.png) | ![球的实际飞行轨迹和移动中的接球碗](docs/catch.png) |
+| [推盘](src/push.js) | [倒立摆](src/balance.js) |
+| ![机械臂将黄盘推向目标](docs/push.png) | ![小车移动以恢复平衡](docs/balance.png) |
+
+## 快速开始
+
+在 GitHub 点 **Use this template → Create a new repository**，选择新项目的可见性。克隆新仓库后，用 Node.js 22.12+（推荐 24）运行以下命令。
+
+```sh
+npm ci
+npm run dev
+```
+
+打开终端显示的本地地址。使用支持 WebGL 2 的浏览器。要离线演示，运行 `npm run standalone`，双击生成的 **`portable/RoboInk.html`**。这个文件包含仿真引擎、渲染器和所选任务的数据，无需启动服务。常规网页构建使用 `npm run build`，预览使用 `npm run preview`。
+
+### 四个实验
+
+| 任务 | 怎么玩 | 控制方式 |
+| --- | --- | --- |
+| 三碗套叠 `#bowls` | 趁机械臂正在搬运，拖动蓝色底碗。套好的碗可以整组拖动。 | 状态机和逆运动学（IK）控制吸盘。碗沿三个方向平移，保持直立，用可切换的约束近似吸附和套叠。 |
+| 机械臂接球 `#catch` | 点击 **Next throw** 轮换五条抛球轨迹，或拖起橙球后松手。光点标记球已经过的位置。 | 同一个 4 → 24 → 1 的 MLP 按两个水平轴分别预测落点，每秒更新 50 次。IK 和关节伺服驱动接球碗，MuJoCo 模拟飞行和接触。 |
+| 推盘 `#push` | 拖动圆盘，点击桌垫更换目标。手动干预后停止自动换目标，重置可恢复。 | 控制器每一步都从盘心和目标重算方向，按盘和推杆的半径确定接触位置，IK 跟踪末端参考点。 |
+| 倒立摆 `#balance` | 拖动摆杆顶端，或点击 **Nudge** 对它施加短暂的力。 | 4 → 12 → 1 的 MLP 每秒读取 100 次小车位置、摆角和两者的速度，控制小车电机，力限制在 ±55 N。 |
+
+接球和倒立摆都有 **MLP on / off** 开关。关闭时，接球臂保持起始姿态，倒立摆电机输出为零。每次切换都会重新开始当前预设抛球或恢复初始摆角。手动施加的扰动不会自动重放。
+
+拖动空白处旋转视角，滚轮或双指缩放，Shift + 拖动平移。用 **Ink / Solid / IDs** 切换线稿、实体和区域编号。**Record → Stop** 录制最多 60 秒仿真时间，随后可拖动进度条、下载 JSON 或回到 **Live**。在对应任务中用文件夹按钮打开旧轨迹。按空格播放或暂停，R 重置任务，C 重置视角，F 全屏。
+
+### 重训与验证
+
+仓库里已包含两套独立训练的权重。运行 `npm run train` 会使用固定种子和 Adam 重新训练，覆盖 `public/catch.json` 和 `public/balance.json`。运行 `npm test` 会用 MuJoCo WASM 检查任务、控制逻辑、加载、渲染所用几何变换和轨迹插值。
+
+- [接球网络](tools/train_catch.js)用合成抛体状态和解析落点监督训练，输入为单个水平轴上的位置、球高、该轴速度和竖直速度，预测球落到 0.258 米高度时的水平坐标。5,000 个留出状态的单轴平均绝对误差为 5.22 毫米。[仿真测试](test/catch.test.js)另行检查五次预设抛球和三次手动落球后球是否留在碗里。
+- [倒立摆网络](tools/train_balance.js)学习模仿极点配置得到的线性反馈控制器。[仿真测试](test/balance.test.js)检查 32 组初始条件，2.5 秒后小车位置偏差均小于 1 厘米，摆角偏差均小于 0.01 弧度。两套网络都做了输出层置零对照。这些结果仅覆盖给定的仿真条件，过晚松手或过强扰动仍可能失败。
+
+## 换成你的任务
+
+场景入口是 [src/project.js](src/project.js)。单任务直接导出一个配置。多任务导出 `{ tasks: [first, second] }`，每个任务设置唯一的 `id`，默认展示第一个。如果已有实验结果，先走 **轨迹回放** 最快。如果要让观众施加扰动并观察机器人反应，使用 **实时控制**。
+
+### 1. 回放已有轨迹
+
+把 MJCF 和依赖放在 `public/local/`，用相同关节顺序记录均匀采样的 `data.qpos.copy()`。工具需要 Python 3 和 NumPy，输入形状为 `[frames, model.nq]`，四元数顺序为 wxyz。
+
+```sh
+python3 tools/export_rollout.py poses.npy public/local/run.json --fps 50
+# 或使用含 qpos 和标量 fps 的 NPZ
+python3 tools/export_rollout.py rollout.npz public/local/run.json
+```
+
+把 `src/project.js` 整个替换为以下配置，并按模型调整坐标和尺寸。没有依赖的 MJCF 省略 assets。XML、轨迹和权重相对于 public，assets 中的文件名相对于主 XML 所在目录。
+
+```js
+export const project = {
+  id: 'my-robot', title: 'My rollout',
+  xml: 'local/scene.xml',
+  assets: ['meshes/link.stl', 'gripper.xml'],
+  recording: 'local/run.json',
+  camera: { eye: [.6,-1.7,1.1], focus: [0,0,.3], width: 1.6, height: 1.4 },
+  lineWidth: 2.2,
+  style({ body, rgba }) {
+    return { ink: body === 'object' ? '#ffce32' : '#101317', solid: rgba.slice(0,3) }
+  },
+}
+```
+
+JSON 格式为 `{"fps":50,"qpos":[[0.1,0.2],[0.2,0.3]]}`，此例适用于 nq=2。回放通过 MuJoCo 的关节空间插值和正向计算更新画面，支持 free joint 和 ball joint。它不会响应物理扰动，也不还原独立的 mocap 位姿、执行器历史或真实接触力。采样率用录制频率，例子中每 10 个 2 ms 物理步保存一次，即 50 Hz。
+
+### 2. 实时控制或接入 MLP
+
+在上面的配置中去掉 recording，设置 `live: createMyController`。工厂接收 `{mj, model, data, weights}`，返回已初始化的 `{reset(), step()}`，每次 step 恰好推进一个物理步。完整实例见 [push.js](src/push.js)。可同时配置 recording 和 live，进入页面先播放轨迹，点 Live 重置并运行控制器。
+
+小型全连接网络可以使用 [policy.js](src/policy.js)。设置 `weights: 'local/actor.json'`，再在配置文件加入下方函数。示例假定训练时观测恰好为 qpos 与 qvel 拼接，输出直接对应执行器控制量。按训练时的真实顺序、历史帧、参考系、动作缩放、限幅及低层控制器改写对应函数。
+
+```js
+import { compileMLP, createPolicyController } from './policy.js'
+
+function createMyController(ctx) {
+  return createPolicyController(ctx, {
+    decimation: 10, // 2 ms 物理步，每 10 步推理一次，即 50 Hz
+    observe: ({data}) => [...data.qpos, ...data.qvel],
+    predict: compileMLP(ctx.weights),
+    actuate({model, data}, action) {
+      if (action.length !== model.nu) throw Error('Check the actuator mapping')
+      data.ctrl.set(action)
+    },
+  })
+}
+```
+
+权重为 `{"layers":[{"weight":[[1,0]],"bias":[0],"activation":"linear"}]}` 这样的 JSON。每层权重按 PyTorch 的 [out, in] 顺序，支持 linear、relu、elu、tanh。在顶层可加 mean 和 std 数组，推理前执行 (x − mean) / std，std 需含训练所用的稳定项。每个物理步都调用 actuate，非推理步保持前一次动作。回调同步执行。在接入自己的模型时，先用固定观测对照训练端与浏览器的输出。
+
+需要像推盘示例那样拖动时，再提供 `interaction` 配置和控制器的 `puck`、`goal`、`setGoal(x,y)`、`grab(x,y)`、`release()`。多个物体的拾取可参考 [bowls.js](src/bowls.js) 的 `dragOrigin(info)`。默认交互在水平桌面上工作，`plane: 'xz'` 则在竖直平面拖动。三维自由拖拽需要修改 [viewer.js](src/viewer.js) 中的拾取平面和施力方式。
+
+### 3. 控制线稿
+
+[ink.js](src/ink.js) 用 WebGL 2 同时输出颜色和区域编号，比较八个方向的邻居后对轮廓柔化。默认同一个 body 的几何体共享编号，世界坐标系里的静态几何体各自独立。用 IDs 检查哪些轮廓会出现。
+
+- `style({name, body, bodyId, index, group, rgba})` 按 geom 设置外观。相同的 `region` 值会合并区域。用 `hidden: true` 隐藏碰撞代理，`stroke` 控制描边亮度，`ink` 与 `solid` 可用十六进制颜色或 0–1 RGB 数组。
+- 可用 `profile` 给出半径和高度组成的点列，生成碗壁这样的旋转曲面。支持 box、sphere、capsule、cylinder、ellipsoid、plane 和三角网格。渲染器使用纯色和正交投影，不显示纹理、透明混合、柔性体、肌腱、地形或 SDF。相机 Z 轴朝上，空间单位为米。样例的点阵和目标圈假定桌面位于 z=0。
+
+## 嵌入项目网页
+
+将构建后的 dist 内容放入站点的一个子目录。资源使用相对路径，服务器需正确返回 .wasm 文件。以下示例假定目录名为 roboink。
+
+```html
+<iframe src="./roboink/?embed=1&amp;task=catch" title="Interactive robot demo" allowfullscreen
+        loading="lazy" style="width:100%; aspect-ratio:1.56; min-height:320px; border:0; border-radius:16px"></iframe>
+```
+
+`task` 可选 bowls、catch、push、balance，URL 中的 `#push` 等片段优先。可加 `&paused=1` 暂停起播，`&view=solid` 或 `&view=regions` 切换初始画风。嵌入模式隐藏任务栏和录制工具。
+
+**数据范围**　Git 默认忽略 `public/local/`。生产构建只从 public 复制配置中列出的任务资源、图标和依赖许可。单文件也会内嵌所有配置的任务、数据和前端代码。**拿到构建文件的人都能读取内含的权重和轨迹**。URL 只决定打开哪个任务。仅展示轨迹时，请从配置中移除 weights、live 和其他无需分发的任务。模板没有自动部署流程。
+
+## 来源
+
+交互形式受 [Sydekick Robotics 的任务展示](https://sydekickrobotics.com/blog/training-robots-for-the-factory-floor)启发。场景、控制器、渲染和训练代码均独立实现，项目未使用 Sydekick 的素材或权重。运行时使用 [MuJoCo WASM](https://github.com/google-deepmind/mujoco/tree/main/wasm) 和 [Three.js](https://threejs.org/)，相应许可见 [public/licenses](public/licenses)。

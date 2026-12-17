@@ -16,7 +16,10 @@ export function createViewer(canvas, {mj, model, data}, project) {
     if (!ids.has(key)) ids.set(key, ids.size + 1)
     const color = info.rgba.slice(0,3)
     const material = inkMaterial({ink:color,solid:color,...style}, ids.get(key), renderer.shared)
-    const mesh = new T.Mesh(geometry(mj, model, i, style.round), material)
+    const shape = style.profile
+      ? new T.LatheGeometry(style.profile.map(([r,z])=>new T.Vector2(r,z)),80).rotateX(Math.PI/2)
+      : geometry(mj, model, i, style.round)
+    const mesh = new T.Mesh(shape, material)
     mesh.userData = info
     mesh.matrixAutoUpdate = false
     scene.add(mesh)
@@ -41,8 +44,8 @@ export function createViewer(canvas, {mj, model, data}, project) {
     const w = Math.max(1,canvas.clientWidth), h = Math.max(1,canvas.clientHeight)
     renderer.resize(w,h)
     // The header and the replay scrubber overlay the WebGL canvas.
-    const top = h <= 510 ? 50 : 68
-    const bottom = h <= 510 ? 72 : w <= 970 ? 115 : 82
+    const top = h <= 510 ? 48 : 86
+    const bottom = h <= 510 ? 72 : 120
     const fit = Math.max(h * .62, h - top - bottom)
     const scale = .5 * Math.max(view.height/h, view.width/w, view.height * .8/fit)
     camera.left = -scale*w
@@ -52,7 +55,8 @@ export function createViewer(canvas, {mj, model, data}, project) {
     camera.updateProjectionMatrix()
     dirty = true
   }
-  new ResizeObserver(resize).observe(canvas)
+  const observer = new ResizeObserver(resize)
+  observer.observe(canvas)
   resize()
 
   const ray = new T.Raycaster()
@@ -63,33 +67,76 @@ export function createViewer(canvas, {mj, model, data}, project) {
     return ray
   }
 
+  // Trail samples are actual positions, never a predicted flight path.
+  const trace = meshes.find(m => project.trail && m.userData.name === project.trail)
+  const dots = []
+  const history = []
+  if (trace) {
+    const sphere = new T.SphereGeometry(.0075,12,8)
+    const ink = inkMaterial({ink:'#ffb885',stroke:.66},ids.size+1,renderer.shared)
+    for (let i=0;i<19;i++) {
+      const dot = new T.Mesh(sphere,ink)
+      dot.scale.setScalar(1-i/25)
+      scene.add(dot)
+      dots.push(dot)
+    }
+  }
+  function updateTrace() {
+    const pos = new T.Vector3().setFromMatrixPosition(trace.matrix)
+    const t = data.time
+    if (history.length && (t<history[0].t || pos.distanceTo(history[0].pos)>.19)) history.length=0
+    if (!history.length || t-history[0].t >= .03) history.unshift({t,pos})
+    history.length = Math.min(history.length,dots.length+1)
+    for(let i=0;i<dots.length;i++) {
+      const past=history[i+1]
+      dots[i].visible=!!past && past.pos.distanceTo(pos)>.045 && t-past.t<.7
+      if (dots[i].visible) dots[i].position.copy(past.pos)
+    }
+  }
   function draw(changed, goal) {
     if (!changed && !dirty) return
     for (const mesh of meshes) applyPose(mesh,data)
+    if (trace) updateTrace()
     renderer.draw(scene,camera,goal)
     dirty = false
   }
+  function dispose() {
+    observer.disconnect()
+    orbit.dispose()
+    for(const obj of [...meshes,...dots.slice(0,1)]) {
+      obj.geometry.dispose()
+      obj.material.dispose()
+    }
+    renderer.dispose()
+  }
   return {
-    draw, orbit,
+    draw, orbit, dispose,
     pick(e) { return pointRay(e).intersectObjects(meshes,false)[0] },
-    onPlane(e,z) {
-      return pointRay(e).ray.intersectPlane(new T.Plane(new T.Vector3(0,0,1),-z),new T.Vector3())
+    onPlane(e,axis,d) {
+      const n = axis==='xz' ? new T.Vector3(0,1,0) : new T.Vector3(0,0,1)
+      const beam = pointRay(e).ray
+      if(Math.abs(beam.direction.dot(n))<.035) return null
+      return beam.intersectPlane(new T.Plane(n,-d),new T.Vector3())
     },
     style(name) { renderer.style(name,meshes); dirty = true },
     home() { orbit.reset(); dirty = true },
   }
 }
 
-// Intercept a drag only when the chosen visible geom was hit. A short click
-// on the table changes the goal; orbiting the view must not change the task.
-export function bindInteraction(canvas, viewer, spec, live, enabled, onEdit) {
+// One active pointer owns a pull. Other drags stay with OrbitControls.
+export function bindInteraction(canvas, viewer, spec, live, enabled, onEdit, signal) {
   let pull, tap
   const pointers = new Set()
+  const vertical = spec.plane === 'xz'
+  function draggable(info) {
+    if (!info || !spec.draggable) return false
+    return typeof spec.draggable === 'function' ? spec.draggable(info) : info.name===spec.draggable
+  }
   function finish() {
     if (pull) live.release()
     pull = tap = null
     viewer.orbit.enabled = true
-    canvas.classList.remove('pull')
+    canvas.classList.remove('pull','over')
   }
   canvas.addEventListener('pointerdown', e => {
     pointers.add(e.pointerId)
@@ -99,28 +146,33 @@ export function bindInteraction(canvas, viewer, spec, live, enabled, onEdit) {
     }
     const hit = viewer.pick(e)
     if (!hit) return
-    if (hit.object.userData.name === spec.draggable) {
+    const info = hit.object.userData
+    if (draggable(info)) {
       e.stopImmediatePropagation()
-      const [x,y] = live.puck
-      pull = { id:e.pointerId, dx:x-hit.point.x, dy:y-hit.point.y, z:hit.point.z }
+      const [x,y,z] = live.dragOrigin?.(info) ?? live.puck
+      const b = vertical ? z : y
+      pull = {
+        id:e.pointerId, info, dx:x-hit.point.x, db:b-(vertical?hit.point.z:hit.point.y),
+        depth:vertical?hit.point.y:hit.point.z,
+      }
       canvas.setPointerCapture(e.pointerId)
       canvas.classList.add('pull')
       viewer.orbit.enabled = false
-      live.grab(x,y)
+      live.grab(x,b,info)
       onEdit()
-    } else if (hit.object.userData.name === spec.surface) {
+    } else if (spec.surface && info.name === spec.surface) {
       tap = { id:e.pointerId, x:e.clientX, y:e.clientY, point:hit.point }
     }
-  },true)
+  },{capture:true,signal})
   canvas.addEventListener('pointermove', e => {
     if (tap && Math.hypot(tap.x-e.clientX,tap.y-e.clientY)>4) tap = null
     if (pull?.id === e.pointerId) {
-      const p = viewer.onPlane(e,pull.z)
-      if (p) live.grab(p.x + pull.dx,p.y + pull.dy)
+      const p = viewer.onPlane(e,spec.plane,pull.depth)
+      if (p) live.grab(p.x+pull.dx,(vertical?p.z:p.y)+pull.db,pull.info)
     } else if (!pointers.size) {
-      canvas.classList.toggle('over',enabled() && viewer.pick(e)?.object.userData.name === spec.draggable)
+      canvas.classList.toggle('over',enabled() && draggable(viewer.pick(e)?.object.userData))
     }
-  })
+  },{signal})
   for (const type of ['pointerup','pointercancel','lostpointercapture']) {
     canvas.addEventListener(type,e => {
       pointers.delete(e.pointerId)
@@ -129,9 +181,9 @@ export function bindInteraction(canvas, viewer, spec, live, enabled, onEdit) {
         onEdit()
       }
       if (pull?.id===e.pointerId || tap?.id===e.pointerId) finish()
-    },true)
+    },{capture:true,signal})
   }
   const cancel = () => { pointers.clear(); finish() }
-  window.addEventListener('blur',cancel)
+  window.addEventListener('blur',cancel,{signal})
   return cancel
 }
