@@ -1,0 +1,237 @@
+import loadMujoco from '@mujoco/mujoco'
+import wasmURL from '@mujoco/mujoco/mujoco.wasm?url'
+import { loadModel, createReplay } from './rollout.js'
+import { project } from './project.js'
+import { createViewer, bindInteraction } from './viewer.js'
+
+const $ = id => document.getElementById(id)
+const params = new URLSearchParams(location.search)
+document.body.classList.toggle('embed',params.get('embed') === '1')
+$('title').textContent = project.title
+document.title = project.title + ' · RoboInk'
+
+const bundle = JSON.parse($('bundle')?.textContent || 'null')
+function decode(base64) {
+  return Uint8Array.from(atob(base64), char => char.charCodeAt(0))
+}
+async function asset(path, kind) {
+  if (bundle) {
+    const bytes = decode(bundle.files[path])
+    if (kind === 'arrayBuffer') return bytes.buffer
+    const text = new TextDecoder().decode(bytes)
+    return kind === 'json' ? JSON.parse(text) : text
+  }
+  const res = await fetch(new URL(path,document.baseURI))
+  if (!res.ok || res.headers.get('content-type')?.includes('text/html')) {
+    throw new Error('Missing asset: ' + path)
+  }
+  return res[kind]()
+}
+
+function showError(error) {
+  console.error(error)
+  $('notice').hidden = false
+  $('notice').textContent = error.message || String(error)
+  $('notice').classList.add('error')
+}
+
+async function init() {
+  const folder = project.xml.slice(0,project.xml.lastIndexOf('/') + 1)
+  const [mj,xml,assets,initial,weights] = await Promise.all([
+    loadMujoco(bundle ? { wasmBinary:decode(bundle.wasm) } : { locateFile: () => wasmURL }),
+    asset(project.xml,'text'),
+    Promise.all((project.assets ?? []).map(async path => [
+      path, new Uint8Array(await asset(folder + path,'arrayBuffer')),
+    ])),
+    project.recording ? asset(project.recording,'json') : null,
+    project.weights ? asset(project.weights,'json') : null,
+  ])
+  const model = loadModel(mj,xml,Object.fromEntries(assets))
+  const data = new mj.MjData(model)
+  const ctx = {mj,model,data,weights}
+  const opt = model.opt
+  const dt = opt.timestep
+  opt.delete()
+  const live = project.live ? await project.live(ctx) : null
+  if (!live && !initial) throw new Error('Provide a live controller or a recording in project.js')
+  const view = createViewer($('scene'),ctx,project)
+  let paused = params.get('paused') === '1', speed = 1, dirty = true
+  let replay, clip, capture, last, bank = 0, ticks = 0
+  let auto = true, atGoal = 0, index = 0
+  const spec = project.interaction
+  const stride = Math.max(1,Math.round(.02/dt))
+
+  function pause(value) {
+    paused = value
+    $('play').classList.toggle('stopped',paused)
+    const label = paused ? 'Play' : 'Pause'
+    $('play').title = label+' (Space)'
+    $('play').setAttribute('aria-label',label)
+    dirty = true
+  }
+  const cancelDrag = spec && live ? bindInteraction($('scene'),view,spec,live,
+    () => !replay, () => { auto = false; pause(false) }) : () => {}
+
+  function controls() {
+    document.body.classList.toggle('replay',!!replay)
+    $('back').hidden = !live || !replay
+    $('save').hidden = $('timeline').hidden = !replay
+    $('record').hidden = !!replay
+    $('open').disabled = $('reset').disabled = !!capture
+    $('record').classList.toggle('on',!!capture)
+    $('record').querySelector('span').textContent = capture ? 'Stop' : 'Record'
+    $('record').title = capture ? 'Stop and replay' : 'Record trajectory'
+    $('record').setAttribute('aria-label',$('record').title)
+    $('drag').hidden = $('target').hidden = !spec
+    $('drag').textContent = spec?.hint ?? ''
+    $('target').textContent = spec?.goalHint ?? ''
+    dirty = true
+  }
+  function startReplay(recording) {
+    if (recording?.goals != null && (!Array.isArray(recording.goals) ||
+      recording.goals.length !== recording.qpos?.length ||
+      recording.goals.some(g => !Array.isArray(g) || g.length !== 2 || !g.every(Number.isFinite)))) {
+      throw new Error('Expected one [x, y] goal per frame')
+    }
+    cancelDrag()
+    replay = createReplay(ctx,recording)
+    clip = recording
+    capture = null
+    $('duration').textContent = replay.duration.toFixed(2)+'s'
+    $('seek').max = replay.duration
+    pause(false)
+    controls()
+  }
+  function reset() {
+    cancelDrag()
+    bank = ticks = index = atGoal = 0
+    auto = true
+    if (replay) replay.reset()
+    else live.reset()
+    dirty = true
+  }
+  function sample() {
+    capture.qpos.push(Array.from(data.qpos))
+    if (capture.goals) capture.goals.push([...live.goal])
+  }
+  function step() {
+    live.step()
+    if (auto && spec?.goals?.length) {
+      atGoal = live.phase === 'success' ? atGoal + dt : 0
+      if (atGoal > 2.5) {
+        live.setGoal(...spec.goals[index++ % spec.goals.length])
+        atGoal = 0
+      }
+    }
+    if (capture && ++ticks % stride === 0) {
+      sample()
+      if (ticks*dt >= 60) startReplay(capture)
+    }
+  }
+  function draw() {
+    const goal = replay ? clip.goals?.[Math.floor(replay.time * clip.fps)] : live.goal
+    view.draw(dirty,goal)
+    if (!dirty) return
+    dirty = false
+    $('mode').textContent = paused ? 'Paused' : replay ? 'Replay' : capture ? 'Recording' : 'Live'
+    $('status').style.color = paused ? 'var(--muted)' : capture ? '#fa9393' : 'var(--mint)'
+    if (replay) {
+      $('clock').textContent = replay.time.toFixed(2)+'s'
+      $('seek').value = replay.time
+      $('phase').textContent = clip.qpos.length + ' frames'
+    } else {
+      const labels = { approach:'Approach', push:'Pushing', success:'On target', drag:'Dragging' }
+      const label = labels[live.phase] ?? live.phase ?? ''
+      $('phase').textContent = capture ? (ticks*dt).toFixed(1)+'s' : label
+    }
+  }
+
+  $('play').onclick = () => pause(!paused)
+  $('reset').onclick = reset
+  $('home').onclick = () => view.home()
+  $('screen').hidden = !document.fullscreenEnabled
+  $('screen').onclick = () => (document.fullscreenElement
+    ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(showError)
+  $('speed').onclick = () => {
+    speed = speed === 1 ? .25 : speed === .25 ? .5 : 1
+    $('speed').textContent = speed + '×'
+  }
+  $('record').onclick = () => {
+    if (capture) { startReplay(capture); return }
+    ticks = 0
+    capture = { fps: 1/(dt*stride), qpos: [] }
+    if (live.goal) capture.goals = []
+    sample()
+    pause(false)
+    controls()
+  }
+  $('back').onclick = () => {
+    replay = clip = null
+    reset()
+    pause(false)
+    controls()
+  }
+  $('seek').oninput = e => { pause(true); replay.seek(e.target.valueAsNumber) }
+  $('save').onclick = () => {
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(clip)], {type:'application/json'}))
+    a.download = 'rollout.json'
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href),1000)
+  }
+  $('open').onclick = () => $('file').click()
+  $('file').onchange = async e => {
+    const file = e.target.files[0]
+    if (!file) return
+    try {
+      startReplay(JSON.parse(await file.text()))
+      $('notice').hidden = true
+    } catch (error) {
+      showError(error)
+      setTimeout(() => { $('notice').hidden = true },4000)
+    } finally { e.target.value = '' }
+  }
+  const tabs = [...document.querySelectorAll('[data-view]')]
+  for (const tab of tabs) tab.onclick = () => {
+    view.style(tab.dataset.view)
+    tabs.forEach(b => b.setAttribute('aria-pressed',String(b===tab)))
+    dirty = true
+  }
+  ;(tabs.find(b => b.dataset.view === params.get('view')) || tabs[0]).click()
+  window.addEventListener('keydown',e => {
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.target.matches('input') || (e.code === 'Space' && e.target.matches('button'))) return
+    const key = {Space:'play',KeyR:'reset',KeyC:'home',KeyF:'screen'}[e.code]
+    if (key) { e.preventDefault(); $(key).click() }
+  })
+  document.addEventListener('visibilitychange',() => { last = null; cancelDrag() })
+  if (initial) {
+    startReplay(initial)
+    pause(params.get('paused') === '1')
+  } else pause(paused)
+  controls()
+  $('notice').hidden = true
+  $('tools').hidden = false
+  function frame(now) {
+    try {
+      const dtWall = Math.min((now - (last ?? now))/1000,.08) * speed
+      last = now
+      if (!paused && !document.hidden) {
+        if (replay) replay.advance(dtWall)
+        else {
+          bank += dtWall
+          while (bank >= dt && !replay) { step(); bank -= dt }
+          if (!replay) {
+            // mj_step advances qpos but the visible geom transforms still
+            // refer to the previous integration step.
+            mj.mj_fwdPosition(model,data)
+          }
+        }
+        dirty = true
+      }
+      draw()
+      requestAnimationFrame(frame)
+    } catch (error) { showError(error) }
+  }
+  requestAnimationFrame(frame)
+}
+init().catch(showError)

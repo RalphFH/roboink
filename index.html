@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>RoboInk</title>
+  <link rel="icon" type="image/svg+xml" href="./mark.svg">
+  <link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+  <main>
+    <canvas id="scene" aria-label="Interactive robot. Drag to orbit, scroll to zoom."></canvas>
+    <header>
+      <div class="brand"><img src="./mark.svg" width="29" height="29" alt="">RoboInk</div>
+      <h1 id="title"></h1>
+      <div class="segmented" role="group" aria-label="Rendering style">
+        <button data-view="ink" aria-pressed="true">Ink</button>
+        <button data-view="solid" aria-pressed="false">Solid</button>
+        <button data-view="regions" aria-pressed="false">IDs</button>
+      </div>
+    </header>
+    <div id="notice" role="status">Loading MuJoCo…</div>
+    <div id="tools" hidden>
+      <div id="status"><i></i><span id="mode">Live</span><span id="phase"></span></div>
+      <div class="help">
+        <span id="drag"></span><span id="target"></span><span id="orbit">Drag to orbit · Scroll to zoom</span>
+      </div>
+      <div id="timeline" hidden>
+        <output id="clock"></output>
+        <input type="range" id="seek" min="0" step="any" aria-label="Replay position">
+        <output id="duration"></output>
+      </div>
+      <footer>
+        <div class="bar">
+          <button id="play" aria-label="Pause" title="Pause (Space)">
+            <svg viewBox="0 0 24 24" class="playing"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg>
+            <svg viewBox="0 0 24 24" class="paused"><path d="M6 4l13 8-13 8z" fill="currentColor"/></svg>
+          </button>
+          <button id="reset" aria-label="Reset task" title="Reset task (R)">
+            <svg viewBox="0 0 24 24"><path d="M3 5v6h6M3.5 11a8.5 8.5 0 1 1 2.2 7"/></svg>
+          </button>
+          <button id="speed" title="Change playback speed" aria-label="Change playback speed">1×</button>
+        </div>
+        <div class="bar middle">
+          <button id="record" title="Record a trajectory" aria-label="Record trajectory"><i></i><span>Record</span></button>
+          <button id="back" aria-label="Return to live simulation" title="Return to live simulation" hidden>Live</button>
+          <button id="save" title="Save replay as JSON" aria-label="Save replay" hidden>
+            <svg viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+          </button>
+          <button id="open" title="Open a qpos JSON recording for this model" aria-label="Open recording">
+            <svg viewBox="0 0 24 24"><path d="M3 18V5h6l2 3h9v3M3 19l2-8h17l-2 8z"/></svg>
+          </button>
+          <input hidden type="file" id="file" accept=".json,application/json">
+        </div>
+        <div class="bar">
+          <button id="home" title="Reset camera (C)" aria-label="Reset camera">
+            <svg viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M3 16v5h5m13-5v5h-5"/><circle cx="12" cy="12" r="4"/></svg>
+          </button>
+          <button id="screen" title="Fullscreen (F)" aria-label="Toggle fullscreen">
+            <svg viewBox="0 0 24 24"><path d="M4 10V4h6M14 20h6v-6M4 4l6 6m10 10-6-6"/></svg>
+          </button>
+        </div>
+      </footer>
+    </div>
+  </main>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
