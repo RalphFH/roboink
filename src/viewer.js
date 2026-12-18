@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { footprints, forceArrow } from './footprints.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { geometry, describeGeom, applyPose } from './geometry.js'
 import { createInkRenderer, inkMaterial } from './ink.js'
@@ -44,10 +45,11 @@ export function createViewer(canvas, {mj, model, data}, project) {
     const w = Math.max(1,canvas.clientWidth), h = Math.max(1,canvas.clientHeight)
     renderer.resize(w,h)
     // The header and the replay scrubber overlay the WebGL canvas.
-    const top = h <= 510 ? 48 : 86
-    const bottom = h <= 510 ? 72 : 120
-    const fit = Math.max(h * .62, h - top - bottom)
-    const scale = .5 * Math.max(view.height/h, view.width/w, view.height * .8/fit)
+    const smallPanel = w<=600 && document.body.clientHeight>510 && h<=510
+    const top = view.borderless ? 0 : smallPanel ? 96 : h <= 510 ? 48 : project.traceLabel ? 130 : 86
+    const bottom = view.borderless ? 0 : h <= 510 ? 72 : 120
+    const fit = Math.max(h * (smallPanel ? .46 : .62), h - top - bottom)
+    const scale = .5 * Math.max(view.height/h, view.width/w, view.height * (project.traceLabel ? .93 : .8)/fit)
     camera.left = -scale*w
     camera.right = scale*w
     camera.top = scale*(h + top - bottom)
@@ -98,10 +100,20 @@ export function createViewer(canvas, {mj, model, data}, project) {
       dispose() { sphere.dispose(); ink.dispose() },
     }
   })
+  const base=ids.size+traces.length+1
+  if(project.steps)traces.push(footprints({mj,model,data},project,scene,renderer,base))
+  if(project.forceTarget)traces.push(forceArrow({mj,model,data},project,scene,renderer,base+2))
+  let followed=0
   function draw(changed, goal) {
     if (!changed && !dirty) return
     for (const mesh of meshes) applyPose(mesh,data)
     for (const trace of traces) trace.update()
+    if(view.follow) {
+      const x=data.qpos[0]*view.follow
+      camera.position.x+=x-followed
+      orbit.target.x+=x-followed
+      followed=x
+    }
     renderer.draw(scene,camera,goal)
     dirty = false
   }
@@ -125,7 +137,7 @@ export function createViewer(canvas, {mj, model, data}, project) {
       return beam.intersectPlane(new T.Plane(n,-d),new T.Vector3())
     },
     style(name) { renderer.style(name,meshes); dirty = true },
-    home() { orbit.reset(); dirty = true },
+    home() { orbit.reset(); followed=0; dirty = true },
   }
 }
 

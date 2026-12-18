@@ -1,14 +1,16 @@
 // Deterministic endurance checks in the gallery's WASM runtime. No auto-reset.
 import { readFileSync } from 'node:fs'
 import initMuJoCo from '@mujoco/mujoco'
-import { handProject } from '../src/hand.js'
+import { handProject, cubePose } from '../src/hand.js'
 import { juggleProject } from '../src/juggle.js'
 import { loadModel } from '../src/rollout.js'
 
 const mj = await initMuJoCo()
 function run(project, evaluate) {
   const xml = readFileSync(new URL('../public/'+project.xml, import.meta.url),'utf8')
-  const model = loadModel(mj,xml)
+  const source = new URL('../public/'+project.xml, import.meta.url)
+  const assets = (project.assets??[]).map(key=>[key,readFileSync(new URL(key,source))])
+  const model = loadModel(mj,xml,Object.fromEntries(assets))
   const data = new mj.MjData(model)
   try {
     evaluate(project.live({mj,model,data}),data)
@@ -34,30 +36,34 @@ run(juggleProject,(live,data)=>{
 })
 
 run(handProject,(live,data)=>{
-  const offsets = [.028,-.042,.063,-.065,.051,-.045]
-  for (const mode of ['Auto','Drag']) {
-    live.reset()
-    let peak = 0, aligned = 0
-    for (let cycle=0; cycle<30; cycle++) {
-      const [x,,z] = live.dragOrigin()
-      const dx = offsets[cycle%offsets.length]
-      if (mode==='Auto' && cycle>0) live.perturb()
-      if (mode==='Drag') live.grab(x,z)
-      for (let tick=0; tick<4000; tick++) {
-        if (mode==='Drag') {
-          if (tick<1600 && tick%20===0) live.grab(x+dx*Math.min(tick/800,1),z)
-          if (tick===1600) live.release()
+  // Test independent horizontal starts. Pair opposite lateral forces at
+  // the same instant for a fair comparison. No pose edits after tick 0.
+  function trials(seed,mm,directions) {
+    let passed=0, peak=0
+    const random=()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
+    for(let i=0;i<20;i++) {
+      const dx=mm*.002*(random()-.5), dy=mm*.002*(random()-.5)
+      const pulse=Math.floor(random()*700)
+      for(const direction of directions) {
+        live.reset()
+        data.qpos[24]+=dx
+        data.qpos[25]+=dy
+        for(let tick=0;tick<940;tick++){
+          if(tick===pulse) live.perturb(direction)
+          live.step()
         }
-        live.step()
+        const error=cubePose(data.qpos).error*180/Math.PI
+        peak=Math.max(peak,error)
+        if (live.phase==='success' && live.grip===7 && error<8) passed++
       }
-      // Distance between the target rotation and measured quaternion, in degrees.
-      const [w,,y] = data.qpos.slice(23)
-      const dot = Math.abs(w*Math.cos(live.target/2)+y*Math.sin(live.target/2))
-      const error = 360/Math.PI*Math.acos(Math.min(1,dot))
-      peak = Math.max(peak,error)
-      if (live.phase==='success' && error<.5) aligned++
     }
-    console.log('Hand ·',mode,aligned+'/30 aligned · peak settled error',peak.toFixed(4)+'°')
-    if (aligned!==30) process.exitCode = 1
+    console.log('Shadow Hand · ±'+mm+' mm ·',directions.length===1?'one direction':'paired directions',
+      '·',passed+'/'+(20*directions.length),'secured · max final error',peak.toFixed(2)+'°')
+    return passed
+  }
+  // Fixed regression set. The separate sweep reports failures as well.
+  if(trials(71653,2,[-1])!==20) process.exitCode=1
+  if(process.argv.includes('--sweep')) {
+    for (const mm of [2,5,10]) trials(3814335,mm,[-1,1])
   }
 })

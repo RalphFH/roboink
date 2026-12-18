@@ -60,6 +60,7 @@ function createBalance(ctx) {
       direction *= -1
       pulse = 30
     },
+    get disturbed() { return !!pull || pulse>0 },
     get phase() {
       if (failed) return 'failed'
       if (pull) return 'drag'

@@ -1,6 +1,14 @@
+// Optional read-only probe of real forward passes. It never calls the policy.
+const probes=new WeakMap()
+export function observeMLP(spec,callback) {
+  if (callback) probes.set(spec,callback)
+  else probes.delete(spec)
+}
+
 // Small, synchronous adapter for exported dense policies. No training runtime.
 const activations = {
   linear: x => x,
+  silu: x => x / (1 + Math.exp(-x)),
   elu: x => x < 0 ? Math.expm1(x) : x,
   relu: x => Math.max(0, x),
   tanh: Math.tanh,
@@ -21,12 +29,24 @@ function vector(values, size, label) {
  * Dense weights use [output][input] order. Supply the exact training-time
  * denominator as std (including epsilon if used). No implicit action clipping.
  */
+// Larger actors pack each row-major matrix as little-endian float32.
+function matrix(layer) {
+  if (!layer?.packed) return layer?.weight
+  const {rows,cols,packed}=layer
+  const bytes=Uint8Array.from(atob(packed),ch=>ch.charCodeAt(0))
+  if (!Number.isSafeInteger(rows) || !Number.isSafeInteger(cols) ||
+      rows<1 || cols<1 || rows*cols*4!==bytes.length) throw Error('Invalid packed matrix')
+  const view=new DataView(bytes.buffer)
+  return Array.from({length:rows},(_,i)=>Float32Array.from({length:cols},(_,j)=>view.getFloat32(4*(i*cols+j),true)))
+}
+
 export function compileMLP(spec) {
   if (!Array.isArray(spec?.layers) || !spec.layers.length) throw new TypeError('Expected MLP layers');
-  const inputs = spec.layers[0]?.weight?.[0]?.length;
+  const inputs = spec.layers[0]?.cols ?? spec.layers[0]?.weight?.[0]?.length;
   let width = inputs;
   const layers = Array.from(spec.layers, (layer, i) => {
-    const { weight, bias, activation } = layer ?? {};
+    const { bias, activation } = layer ?? {};
+    const weight = matrix(layer)
     if (!Array.isArray(weight) || !weight.length) throw new TypeError(`Invalid weight in layer ${i}`);
     if (typeof activation !== 'string' || !Object.hasOwn(activations, activation)) {
       throw new TypeError(`Invalid activation in layer ${i}`);
@@ -42,6 +62,7 @@ export function compileMLP(spec) {
   return function predict(observation) {
     let x = vector(observation, inputs, 'observation');
     for (let j = 0; j < inputs; ++j) x[j] = (x[j] - mean[j]) / std[j];
+    const normalized=x;
     for (const { rows, offsets, activate } of layers) {
       const y = offsets.slice();
       for (let i = 0; i < y.length; ++i) {
@@ -52,6 +73,7 @@ export function compileMLP(spec) {
       }
       x = y;
     }
+    probes.get(spec)?.(normalized.slice(),x.slice());
     return x;
   };
 }

@@ -1,6 +1,6 @@
 # Train PPO policies for RoboInk
 
-[Balance on the bridge](https://ralphfh.github.io/roboink/#bridge) · [Train the shoulder](#bridge-balance) · [Try puck pushing](https://ralphfh.github.io/roboink/?task=push&policy=ppo) · [Return to the gallery](../../README.md)
+Archived PPO examples from v0.4.0 · [Train the shoulder](#bridge-balance) · [Train the pusher](#puck-pushing) · [Current gallery](../../README.md)
 
 Both demos run the exported actors locally in the browser. Python is only used for training. Choose a task after setting up the shared environment.
 
@@ -77,7 +77,7 @@ npm test
 npm run standalone
 ```
 
-Open `portable/RoboInk.html`, choose **Puck push** and toggle **PPO**. The output directory `runs/` is ignored by Git. Only the selected actor in `public/` is part of the viewer.
+Open `portable/RoboInk.html`, choose **Puck push** and compare **PPO** with **IK**. The output directory `runs/` is ignored by Git. Only the selected actor in `public/` is part of the viewer.
 
 ## What the policy controls
 

@@ -114,6 +114,7 @@ function createBridge({mj, model, data, armPolicy}) {
       impulse = q[0] > 0 ? -93 : 93
       pulse = 68
     },
+    get disturbed() { return !!pull || pulse>0 },
     get phase() {
       if (failed) return 'failed'
       if (pull != null) return 'drag'

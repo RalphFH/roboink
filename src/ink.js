@@ -6,7 +6,9 @@ import * as T from 'three'
 const vertexShader = `
   out vec3 N;
   out vec3 P;
+  out vec3 local;
   void main() {
+    local = position;
     N = normalMatrix * normal;
     P = (modelMatrix * vec4(position, 1.)).xyz;
     gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.);
@@ -15,9 +17,12 @@ const vertexShader = `
 const fragmentShader = `
   in vec3 N;
   in vec3 P;
+  in vec3 local;
+  uniform bool football;
   uniform vec3 pigment;
   uniform vec3 code;
   uniform bool solid;
+  uniform bool machined;
   uniform bool mat;
   uniform bool activeGoal;
   uniform vec2 goal;
@@ -28,8 +33,22 @@ const fragmentShader = `
   void main() {
     vec3 n = normalize(N);
     float diffuse = max(0., dot(n, normalize(vec3(-.5,.8,.65))));
-    vec3 c = pigment * (.85 + .15 * diffuse);
+    vec3 c = pigment;
     if (solid) c = pigment * (.55 + .58 * diffuse) + .035;
+    if (solid && machined) {
+      float rim = pow(1. - clamp(abs(n.z),0.,1.), 3.);
+      float edge = smoothstep(.25,.95,length(fwidth(n)));
+      float glint = pow(max(0.,dot(n,normalize(vec3(-.4,.75,.62)))),15.);
+      c = c * (.6 + .6 * diffuse) + vec3(.79,.87,1.) *
+          (.17 * rim + .11 * edge + .13 * glint + .035);
+    }
+    if (football) {
+      // Twelve dark panels move with the ball, including its physical spin.
+      vec3 a=abs(normalize(local));
+      vec3 d=a*.525731 + a.yzx*.850651;
+      float edge=max(max(d.x,d.y),d.z);
+      c=mix(c,vec3(.11,.095,.06),smoothstep(.945,.958,edge));
+    }
     if (mat && P.z >= -.0001) {
       vec2 cell = fract(P.xy / .04 + .5) - .5;
       float gx = clamp(length(fwidth(P.xy)), .0001, .004);
@@ -60,9 +79,9 @@ export function inkMaterial(style, key, shared) {
   const material = new T.ShaderMaterial({
     glslVersion: T.GLSL3, vertexShader, fragmentShader,
     uniforms: {
-      ...shared, pigment: { value: ink.clone() },
+      ...shared, radius: {value:style.goalRadius ?? .078}, pigment: { value: ink.clone() },
       code: { value: new T.Vector3(key % 256 / 255, Math.floor(key / 256) / 255, style.stroke ?? 1) },
-      mat: { value: !!style.mat },
+      football: {value:!!style.football}, mat: { value: !!style.mat }, machined: { value: !!style.machined },
     },
     side: T.DoubleSide,
   })

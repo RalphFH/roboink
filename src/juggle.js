@@ -138,6 +138,7 @@ function createJuggle({ mj, model, data }) {
       pulse = { index:6+6*i, force:.39*direction, ticks:Math.round(.02/dt) }
       direction *= -1
     },
+    get passes() { return passes },
     get phase() {
       if (failed) return 'failed'
       return passes === 1 ? '1 pass' : passes + ' passes'

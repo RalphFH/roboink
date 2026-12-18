@@ -1,0 +1,64 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>RoboInk preview capture</title>
+<style>body {background:black;margin:0}canvas{width:720px;height:420px;display:block}</style>
+<canvas></canvas>
+<script type="module">
+import init from '@mujoco/mujoco'
+import wasmURL from '@mujoco/mujoco/mujoco.wasm?url'
+import { resolveProject } from '../src/catalog.js'
+import { createViewer } from '../src/viewer.js'
+import { loadSceneModel, createReplay } from '../src/rollout.js'
+const mj = await init({locateFile:()=>wasmURL})
+const name = new URLSearchParams(location.search).get('task')
+const p = resolveProject(name)
+const xml = await fetch('/'+p.xml)
+const files = await Promise.all((p.assets ?? []).map(async path =>
+  [path,new Uint8Array(await (await fetch(new URL(path,xml.url))).arrayBuffer())]))
+const model = await loadSceneModel(mj,await xml.text(),Object.fromEntries(files))
+const data = new mj.MjData(model)
+const weights = p.weights ? await (await fetch('/'+p.weights)).json() : null
+const ctx = {mj,model,data,weights,usePPO:!!p.defaultPPO}
+const replay = p.recording ? createReplay(ctx,await (await fetch('/'+p.recording)).json()) : null
+const sim = replay ? null : await p.live(ctx)
+const camera = {...p.camera,borderless:true,height:p.camera.height*.87,...p.coverCamera}
+const canvas = document.querySelector('canvas')
+const view = createViewer(canvas,ctx,{...p,camera,lineWidth:2.1})
+const go = t => {
+  if (replay) replay.seek(t)
+  else {
+    if (t<data.time-.002) sim.reset()
+    while (data.time<t-1e-6) {
+      const before=data.time
+      sim.step()
+      if (data.time===before) break
+    }
+  }
+  mj.mj_fwdPosition(model,data)
+  view.draw(true,sim?.goal)
+}
+window.perturb=()=>sim.perturb()
+window.returnLoad=()=>sim.setGoal(-1.04,.33)
+window.render = t=>{
+  if ((p.trail || p.steps) && t>data.time+.14) for(let i=16;i>0;i--) go(Math.max(0,t-.047*i))
+  go(t)
+  return canvas.toDataURL('image/png').split(',')[1]
+}
+// Capture one WebGL frame at CSS resolution for the gallery animation.
+const frame=document.createElement('canvas')
+frame.width=720
+frame.height=420
+const bitmap=frame.getContext('2d')
+window.frameAt=t=>{
+  go(t)
+  bitmap.drawImage(canvas,0,0,720,420)
+  return frame.toDataURL('image/png').split(',')[1]
+}
+window.render(p.coverTime ?? 1)
+const save = document.createElement('a')
+save.textContent='Save WebP cover'
+save.style.cssText='display:inline-block;padding:12px;font:14px system-ui;color:#69e1bf'
+save.download=(p.id ?? 'scene')+'.webp'
+save.href=canvas.toDataURL('image/webp',.92)
+document.body.append(save)
+</script>

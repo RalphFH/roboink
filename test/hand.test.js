@@ -2,126 +2,103 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import initMuJoCo from '@mujoco/mujoco'
-import { handProject } from '../src/hand.js'
+import { handProject, cubePose } from '../src/hand.js'
 import { loadModel } from '../src/rollout.js'
 
 const mj = await initMuJoCo()
-const xml = readFileSync(new URL('../public/'+handProject.xml, import.meta.url), 'utf8')
-const quarter = Math.PI/2
-
+const file = new URL('../public/'+handProject.xml, import.meta.url)
+const xml = readFileSync(file,'utf8')
+const assets = Object.fromEntries(handProject.assets.map(path=>[path,readFileSync(new URL(path,file))]))
 function fixture(t) {
-  const model = loadModel(mj,xml)
+  const model = loadModel(mj,xml,assets)
   const data = new mj.MjData(model)
-  t.after(() => { data.delete(); model.delete() })
+  t.after(()=>{ data.delete(); model.delete() })
   const live = handProject.live({mj,model,data})
-  function run(ticks) {
-    for (let i=0; i<ticks; i++) live.step()
-  }
-  // Geodesic error includes any wobble about the two uncontrolled axes.
-  function error(target) {
-    const [w,,y] = data.qpos.slice(23)
-    const dot = Math.abs(w*Math.cos(target/2) + y*Math.sin(target/2))
-    return 2*Math.acos(Math.min(1,dot))
-  }
-  function contacts() {
-    const names = new Set()
-    const contacts = data.contact
-    for (let i=0; i<data.ncon; i++) {
-      const c=contacts.get(i)
-      for (const id of [c.geom1,c.geom2]) names.add(mj.mj_id2name(model,mj.mjtObj.mjOBJ_GEOM.value,id))
-      c.delete()
-    }
-    contacts.delete()
-    return names
-  }
-  function settled(target) {
-    assert.equal(live.phase,'success')
-    assert.ok(error(target)<.01, 'cube facing intended way')
-    assert.ok(Math.abs(data.qpos[22]-.025)<.0002, 'back on the palm')
-    assert.deepEqual(contacts(),new Set(['palm','core','tip-index','tip-ring']))
-    assert.ok(Math.hypot(...data.qvel.slice(20))<.005)
-  }
-  return {model,data,live,run,error,settled,contacts}
+  const run=n=>{for(let i=0;i<n;i++) live.step()}
+  return {model,data,live,run,pose:()=>cubePose(data.qpos)}
 }
 
-test('free cube turns a full revolution across four pinch, lift and release cycles',t=>{
-  const {model,data,live,run,settled,contacts}=fixture(t)
-  assert.equal(model.nq,27)
-  assert.equal(model.nv,26)
-  assert.equal(model.nu,20)
-  assert.equal(model.neq,0)
-  assert.equal(model.jnt_type[20],mj.mjtJoint.mjJNT_FREE.value)
-  for (let i=1; i<=4; i++) {
-    if (i>1) live.perturb()
-    run(1350)
-    assert.ok(data.qpos[22]>.06)
-    assert.deepEqual(contacts(),new Set(['pad-thumb','pad-middle','core']))
-    assert.ok(data.qfrc_applied.every(x=>x===0))
-    assert.ok(data.xfrc_applied.every(x=>x===0))
-    run(2200)
-    settled(i*quarter)
-  }
+test('Shadow Hand has 24 hand joints, four coupled tendons and one unattached cube',t=>{
+  const {model,data} = fixture(t)
+  assert.deepEqual([model.nq,model.nv,model.nu,model.ntendon,model.neq],[31,30,20,4,0])
+  assert.equal(model.jnt_type[24],mj.mjtJoint.mjJNT_FREE.value)
+  assert.equal(data.ncon,0,'spawn without initial penetration')
+  assert.equal(model.body_mass[model.nbody-1],.065)
 })
 
-test('off-center starts are corrected by the index and ring fingers',t=>{
-  const {live,data,run,settled}=fixture(t)
-  for (const x of [-.005,.005]) {
-    live.reset()
-    data.qpos[20]=x
-    run(400)
-    assert.ok(Math.abs(data.qpos[20])<.001, 'within 1 mm of center before lift')
-    run(3200)
-    settled(quarter)
-  }
-})
-
-test('sideways drag commands a reverse turn, release aligns the nearest face',t=>{
-  const {live,run,error,settled}=fixture(t)
-  const [x,,z]=live.dragOrigin()
-  live.grab(x,z)
-  live.grab(x-.024,z)
-  const hover = live.target
-  assert.ok(hover < -quarter/2 && hover > -quarter)
-  run(2100)
-  assert.ok(error(hover)<.015)
-  live.release()
-  run(2400)
-  settled(-quarter)
-})
-
-test('new target during a turn and opposing external torque are handled in flight',t=>{
-  const {live,data,run,error,settled}=fixture(t)
-  run(1350)
-  live.perturb()
-  data.qfrc_applied[24]=-.04
-  run(50)
-  data.qfrc_applied[24]=0
-  assert.ok(error(quarter)>.5, 'measurable lag after a 50 ms disturbance')
-  run(2900)
-  settled(2*quarter)
-})
-
-test('without roller motors the hand lifts the cube but cannot turn it',t=>{
-  const {model,data,live,run,error}=fixture(t)
-  for (const i of [3,7]) {
-    for (const params of [model.actuator_gainprm,model.actuator_biasprm]) {
-      const width=params.length/model.nu
-      params.fill(0,i*width,(i+1)*width)
+test('the 20 commands alone reproduce the roll and three-finger regrasp in bare MuJoCo',t=>{
+  const {model,data,live,pose}=fixture(t)
+  const shadow = new mj.MjData(model)
+  shadow.qpos.set(data.qpos)
+  shadow.ctrl.set(data.ctrl)
+  mj.mj_forward(model,shadow)
+  let peak=0
+  try {
+    for(let tick=0;tick<1000;tick++) {
+      live.step()
+      shadow.ctrl.set(data.ctrl)
+      mj.mj_step(model,shadow)
+      assert.ok(data.qfrc_applied.every(x=>x===0))
+      if(tick%25===24) assert.deepEqual(data.qpos,shadow.qpos)
+      if (tick===160) assert.ok(pose().x>.095)
+      peak=Math.max(peak,pose().roll)
     }
-  }
-  run(1250)
-  assert.ok(data.qpos[22]>.06)
-  run(2000)
-  assert.equal(live.phase,'failed')
-  assert.ok(error(0)<.01)
+    assert.ok(peak>1.50)
+    assert.equal(live.grip,7)
+    assert.equal(live.phase,'success')
+    assert.ok(pose().x<.07 && pose().error<.05)
+  } finally { shadow.delete() }
 })
 
-test('zero actuator force leaves the cube on the palm',t=>{
-  const {model,data,live,run,error}=fixture(t)
-  model.actuator_gainprm.fill(0)
-  model.actuator_biasprm.fill(0)
-  run(1800)
+test('pose feedback changes live finger targets and a small impulse can be recovered',t=>{
+  const {live,run,data}=fixture(t)
+  run(250)
+  const reference=data.ctrl[10]
+  live.reset()
+  run(190)
+  live.perturb()
+  run(1)
+  assert.equal(data.qfrc_applied[25],-.19)
+  run(59)
+  assert.equal(data.qfrc_applied[25],0)
+  assert.ok(Math.abs(data.ctrl[10]-reference)>1e-4)
+  run(760)
+  assert.equal(live.phase,'success')
+})
+
+test('strong pull can remove the block and release stops applying force',t=>{
+  const {live,run,data}=fixture(t)
+  run(210)
+  const [x,y]=live.dragOrigin()
+  live.grab(x,y+.14)
+  run(260)
+  live.release()
+  run(160)
+  assert.ok(data.qfrc_applied.every(x=>x===0))
   assert.equal(live.phase,'failed')
-  assert.ok(Math.abs(data.qpos[22]-.025)<.0002)
-  assert.ok(error(0)<.01)
+  live.reset()
+  run(970)
+  assert.equal(live.phase,'success')
+})
+
+test('thumb motors are needed for a secure hold even if the ring finger rolls the cube',t=>{
+  const {model,live,run,pose}=fixture(t)
+  for(const values of [model.actuator_gainprm,model.actuator_biasprm]) {
+    const stride=values.length/model.nu
+    values.fill(0,2*stride,7*stride)
+  }
+  run(1120)
+  assert.ok(pose().error<.14)
+  assert.equal(live.grip & 1,0)
+  assert.equal(live.phase,'failed')
+})
+
+test('removing contact lets gravity pull the block through the hand',t=>{
+  const {model,data,live,run}=fixture(t)
+  model.geom_contype.fill(0)
+  model.geom_conaffinity.fill(0)
+  run(160)
+  assert.equal(data.ncon,0)
+  assert.ok(data.qpos[26]<-.2)
+  assert.equal(live.phase,'failed')
 })

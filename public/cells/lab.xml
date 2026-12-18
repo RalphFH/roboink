@@ -1,0 +1,419 @@
+<mujoco model="Sample rack · two UR5e arms and Panda Hands">
+  <!-- UR5e from MuJoCo Menagerie, see licenses/ur5e.txt and tools/vendor/ur5e -->
+  <!-- Franka Panda Hand from MuJoCo Menagerie. See licenses/panda.txt. -->
+  <compiler angle="radian" />
+  <option timestep=".002" integrator="implicitfast" cone="elliptic" impratio="5" />
+  <default>
+    <geom contype="0" conaffinity="0" mass="0" />
+    <default class="ur5e">
+      <material specular="0.5" shininess="0.25" />
+      <joint axis="0 1 0" range="-6.28319 6.28319" armature="0.1" />
+      <general gaintype="fixed" biastype="affine" ctrlrange="-6.2831 6.2831" gainprm="2000" biasprm="0 -2000 -400" forcerange="-150 150" />
+      <default class="size3">
+        <default class="size3_limited">
+          <joint range="-3.1415 3.1415" />
+          <general ctrlrange="-3.1415 3.1415" />
+        </default>
+      </default>
+      <default class="size1">
+        <general gainprm="500" biasprm="0 -500 -100" forcerange="-28 28" />
+      </default>
+      <default class="visual">
+        <geom type="mesh" contype="0" conaffinity="0" group="2" />
+      </default>
+      <default class="collision">
+        <geom type="capsule" group="3" contype="8" conaffinity="14" />
+        <default class="eef_collision">
+          <geom type="cylinder" />
+        </default>
+      </default>
+      <site size="0.001" rgba="0.5 0.5 0.5 0.3" group="4" />
+    </default>
+    <default class="panda_panda">
+      <material specular="0.5" shininess="0.25" />
+      <joint armature="0.1" damping="1" axis="0 0 1" range="-2.8973 2.8973" />
+      <general dyntype="none" biastype="affine" ctrlrange="-2.8973 2.8973" forcerange="-87 87" />
+      <default class="panda_finger">
+        <joint axis="0 1 0" type="slide" range="0 0.04" />
+      </default>
+      <default class="panda_visual">
+        <geom type="mesh" contype="0" conaffinity="0" group="2" />
+      </default>
+      <default class="panda_collision">
+        <geom type="mesh" group="3" contype="1" conaffinity="6" />
+        <default class="panda_fingertip_pad_collision_1">
+          <geom type="box" size="0.0085 0.004 0.0085" pos="0 0.0055 0.0445" />
+        </default>
+        <default class="panda_fingertip_pad_collision_2">
+          <geom type="box" size="0.003 0.002 0.003" pos="0.0055 0.002 0.05" />
+        </default>
+        <default class="panda_fingertip_pad_collision_3">
+          <geom type="box" size="0.003 0.002 0.003" pos="-0.0055 0.002 0.05" />
+        </default>
+        <default class="panda_fingertip_pad_collision_4">
+          <geom type="box" size="0.003 0.002 0.0035" pos="0.0055 0.002 0.0395" />
+        </default>
+        <default class="panda_fingertip_pad_collision_5">
+          <geom type="box" size="0.003 0.002 0.0035" pos="-0.0055 0.002 0.0395" />
+        </default>
+      </default>
+    </default>
+  </default>
+  <asset>
+    <material class="ur5e" name="black" rgba="0.033 0.033 0.033 1" />
+    <material class="ur5e" name="jointgray" rgba="0.278 0.278 0.278 1" />
+    <material class="ur5e" name="linkgray" rgba="0.82 0.82 0.82 1" />
+    <material class="ur5e" name="urblue" rgba="0.49 0.678 0.8 1" />
+    <mesh file="ur5e/assets/base_0.msh" />
+    <mesh file="ur5e/assets/base_1.msh" />
+    <mesh file="ur5e/assets/shoulder_0.msh" />
+    <mesh file="ur5e/assets/shoulder_1.msh" />
+    <mesh file="ur5e/assets/shoulder_2.msh" />
+    <mesh file="ur5e/assets/upperarm_0.msh" />
+    <mesh file="ur5e/assets/upperarm_1.msh" />
+    <mesh file="ur5e/assets/upperarm_2.msh" />
+    <mesh file="ur5e/assets/upperarm_3.msh" />
+    <mesh file="ur5e/assets/forearm_0.msh" />
+    <mesh file="ur5e/assets/forearm_1.msh" />
+    <mesh file="ur5e/assets/forearm_2.msh" />
+    <mesh file="ur5e/assets/forearm_3.msh" />
+    <mesh file="ur5e/assets/wrist1_0.msh" />
+    <mesh file="ur5e/assets/wrist1_1.msh" />
+    <mesh file="ur5e/assets/wrist1_2.msh" />
+    <mesh file="ur5e/assets/wrist2_0.msh" />
+    <mesh file="ur5e/assets/wrist2_1.msh" />
+    <mesh file="ur5e/assets/wrist2_2.msh" />
+    <mesh file="ur5e/assets/wrist3.msh" />
+    <material class="panda_panda" name="panda_white" rgba="1 1 1 1" />
+    <material class="panda_panda" name="panda_off_white" rgba="0.901961 0.921569 0.929412 1" />
+    <material class="panda_panda" name="panda_black" rgba="0.25 0.25 0.25 1" />
+    <mesh name="hand_c" file="panda/assets/hand.stl" />
+    <mesh file="panda/assets/hand_0.obj" />
+    <mesh file="panda/assets/hand_1.obj" />
+    <mesh file="panda/assets/hand_2.obj" />
+    <mesh file="panda/assets/hand_3.obj" />
+    <mesh file="panda/assets/hand_4.obj" />
+    <mesh file="panda/assets/finger_0.obj" />
+    <mesh file="panda/assets/finger_1.obj" />
+  </asset>
+  <worldbody>
+    <geom name="slate_desk" type="box" pos="0 0 -0.019" size="0.867 0.443 0.019" contype="4" conaffinity="11" />
+    <geom name="walnut_under" type="box" pos="0 0 -0.043" size="0.859 0.435 0.006" />
+    <geom name="walnut_leg-1_-1" type="cylinder" pos="-0.812 -0.388 -0.103" size="0.023 0.055" />
+    <geom name="walnut_leg-1_1" type="cylinder" pos="-0.812 0.388 -0.103" size="0.023 0.055" />
+    <geom name="walnut_leg1_-1" type="cylinder" pos="0.812 -0.388 -0.103" size="0.023 0.055" />
+    <geom name="walnut_leg1_1" type="cylinder" pos="0.812 0.388 -0.103" size="0.023 0.055" />
+    <body name="L_mount" pos="-0.737 0 0" quat="0 0 0 1">
+      <body name="L_base" quat="0 0 0 -1" childclass="ur5e">
+        <inertial mass="4.0" pos="0 0 0" diaginertia="0.00443333156 0.00443333156 0.0072" />
+        <geom mesh="base_0" material="black" class="visual" />
+        <geom mesh="base_1" material="jointgray" class="visual" />
+        <body name="L_shoulder_link" pos="0 0 0.163">
+          <inertial mass="3.7" pos="0 0 0" diaginertia="0.0102675 0.0102675 0.00666" />
+          <joint name="L_shoulder_pan_joint" class="size3" axis="0 0 1" />
+          <geom mesh="shoulder_0" material="urblue" class="visual" />
+          <geom mesh="shoulder_1" material="black" class="visual" />
+          <geom mesh="shoulder_2" material="jointgray" class="visual" />
+          <geom class="collision" size="0.06 0.06" pos="0 0 -0.04" />
+          <body name="L_upper_arm_link" pos="0 0.138 0" quat="1 0 1 0">
+            <inertial mass="8.393" pos="0 0 0.2125" diaginertia="0.133886 0.133886 0.0151074" />
+            <joint name="L_shoulder_lift_joint" class="size3" />
+            <geom mesh="upperarm_0" material="linkgray" class="visual" />
+            <geom mesh="upperarm_1" material="black" class="visual" />
+            <geom mesh="upperarm_2" material="jointgray" class="visual" />
+            <geom mesh="upperarm_3" material="urblue" class="visual" />
+            <geom class="collision" pos="0 -0.04 0" quat="1 1 0 0" size="0.06 0.06" />
+            <geom class="collision" size="0.05 0.2" pos="0 0 0.2" />
+            <body name="L_forearm_link" pos="0 -0.131 0.425">
+              <inertial mass="2.275" pos="0 0 0.196" diaginertia="0.0311796 0.0311796 0.004095" />
+              <joint name="L_elbow_joint" class="size3_limited" />
+              <geom mesh="forearm_0" material="urblue" class="visual" />
+              <geom mesh="forearm_1" material="linkgray" class="visual" />
+              <geom mesh="forearm_2" material="black" class="visual" />
+              <geom mesh="forearm_3" material="jointgray" class="visual" />
+              <geom class="collision" pos="0 0.08 0" quat="1 1 0 0" size="0.055 0.06" />
+              <geom class="collision" size="0.038 0.19" pos="0 0 0.2" />
+              <body name="L_wrist_1_link" pos="0 0 0.392" quat="1 0 1 0">
+                <inertial mass="1.219" pos="0 0.127 0" diaginertia="0.0025599 0.0025599 0.0021942" />
+                <joint name="L_wrist_1_joint" class="size1" />
+                <geom mesh="wrist1_0" material="black" class="visual" />
+                <geom mesh="wrist1_1" material="urblue" class="visual" />
+                <geom mesh="wrist1_2" material="jointgray" class="visual" />
+                <geom class="collision" pos="0 0.05 0" quat="1 1 0 0" size="0.04 0.07" />
+                <body name="L_wrist_2_link" pos="0 0.127 0">
+                  <inertial mass="1.219" pos="0 0 0.1" diaginertia="0.0025599 0.0025599 0.0021942" />
+                  <joint name="L_wrist_2_joint" axis="0 0 1" class="size1" />
+                  <geom mesh="wrist2_0" material="black" class="visual" />
+                  <geom mesh="wrist2_1" material="urblue" class="visual" />
+                  <geom mesh="wrist2_2" material="jointgray" class="visual" />
+                  <geom class="collision" size="0.04 0.06" pos="0 0 0.04" />
+                  <geom class="collision" pos="0 0.02 0.1" quat="1 1 0 0" size="0.04 0.04" />
+                  <body name="L_wrist_3_link" pos="0 0 0.1">
+                    <inertial mass="0.1889" pos="0 0.0771683 0" quat="1 0 0 1" diaginertia="0.000132134 9.90863e-05 9.90863e-05" />
+                    <joint name="L_wrist_3_joint" class="size1" />
+                    <geom material="linkgray" mesh="wrist3" class="visual" />
+                    <geom class="eef_collision" pos="0 0.08 0" quat="1 1 0 0" size="0.04 0.02" />
+                    <site name="L_attachment_site" pos="0 0.1 0" quat="-1 1 0 0" />
+                    <body name="L_flange" pos="0 0.1 0" quat="-1 1 0 0">
+                      <body name="L_orientation" euler="0 0 1.57079632679">
+                        <body name="L_hand" childclass="panda_panda" quat="0 0 0 1">
+                          <inertial mass="0.73" pos="-0.01 0 0.03" diaginertia="0.001 0.0025 0.0017" />
+                          <geom mesh="hand_0" material="panda_off_white" class="panda_visual" />
+                          <geom mesh="hand_1" material="panda_black" class="panda_visual" />
+                          <geom mesh="hand_2" material="panda_black" class="panda_visual" />
+                          <geom mesh="hand_3" material="panda_white" class="panda_visual" />
+                          <geom mesh="hand_4" material="panda_off_white" class="panda_visual" />
+                          <geom mesh="hand_c" class="panda_collision" />
+                          <body name="L_left_finger" pos="0 0 0.0584">
+                            <inertial mass="0.015" pos="0 0 0" diaginertia="2.375e-6 2.375e-6 7.5e-7" />
+                            <joint name="L_finger_joint1" class="panda_finger" />
+                            <geom mesh="finger_0" material="panda_off_white" class="panda_visual" />
+                            <geom mesh="finger_1" material="panda_black" class="panda_visual" />
+                            <geom mesh="finger_0" class="panda_collision" />
+                            <geom class="panda_fingertip_pad_collision_1" />
+                            <geom class="panda_fingertip_pad_collision_2" />
+                            <geom class="panda_fingertip_pad_collision_3" />
+                            <geom class="panda_fingertip_pad_collision_4" />
+                            <geom class="panda_fingertip_pad_collision_5" />
+                          </body>
+                          <body name="L_right_finger" pos="0 0 0.0584" quat="0 0 0 1">
+                            <inertial mass="0.015" pos="0 0 0" diaginertia="2.375e-6 2.375e-6 7.5e-7" />
+                            <joint name="L_finger_joint2" class="panda_finger" />
+                            <geom mesh="finger_0" material="panda_off_white" class="panda_visual" />
+                            <geom mesh="finger_1" material="panda_black" class="panda_visual" />
+                            <geom mesh="finger_0" class="panda_collision" />
+                            <geom class="panda_fingertip_pad_collision_1" />
+                            <geom class="panda_fingertip_pad_collision_2" />
+                            <geom class="panda_fingertip_pad_collision_3" />
+                            <geom class="panda_fingertip_pad_collision_4" />
+                            <geom class="panda_fingertip_pad_collision_5" />
+                          </body>
+                          <site name="L_grasp" pos="0 0 .1029" size=".001" />
+                        </body>
+                      </body>
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+    <body name="R_mount" pos="0.737 0 0">
+      <body name="R_base" quat="0 0 0 -1" childclass="ur5e">
+        <inertial mass="4.0" pos="0 0 0" diaginertia="0.00443333156 0.00443333156 0.0072" />
+        <geom mesh="base_0" material="black" class="visual" />
+        <geom mesh="base_1" material="jointgray" class="visual" />
+        <body name="R_shoulder_link" pos="0 0 0.163">
+          <inertial mass="3.7" pos="0 0 0" diaginertia="0.0102675 0.0102675 0.00666" />
+          <joint name="R_shoulder_pan_joint" class="size3" axis="0 0 1" />
+          <geom mesh="shoulder_0" material="urblue" class="visual" />
+          <geom mesh="shoulder_1" material="black" class="visual" />
+          <geom mesh="shoulder_2" material="jointgray" class="visual" />
+          <geom class="collision" size="0.06 0.06" pos="0 0 -0.04" />
+          <body name="R_upper_arm_link" pos="0 0.138 0" quat="1 0 1 0">
+            <inertial mass="8.393" pos="0 0 0.2125" diaginertia="0.133886 0.133886 0.0151074" />
+            <joint name="R_shoulder_lift_joint" class="size3" />
+            <geom mesh="upperarm_0" material="linkgray" class="visual" />
+            <geom mesh="upperarm_1" material="black" class="visual" />
+            <geom mesh="upperarm_2" material="jointgray" class="visual" />
+            <geom mesh="upperarm_3" material="urblue" class="visual" />
+            <geom class="collision" pos="0 -0.04 0" quat="1 1 0 0" size="0.06 0.06" />
+            <geom class="collision" size="0.05 0.2" pos="0 0 0.2" />
+            <body name="R_forearm_link" pos="0 -0.131 0.425">
+              <inertial mass="2.275" pos="0 0 0.196" diaginertia="0.0311796 0.0311796 0.004095" />
+              <joint name="R_elbow_joint" class="size3_limited" />
+              <geom mesh="forearm_0" material="urblue" class="visual" />
+              <geom mesh="forearm_1" material="linkgray" class="visual" />
+              <geom mesh="forearm_2" material="black" class="visual" />
+              <geom mesh="forearm_3" material="jointgray" class="visual" />
+              <geom class="collision" pos="0 0.08 0" quat="1 1 0 0" size="0.055 0.06" />
+              <geom class="collision" size="0.038 0.19" pos="0 0 0.2" />
+              <body name="R_wrist_1_link" pos="0 0 0.392" quat="1 0 1 0">
+                <inertial mass="1.219" pos="0 0.127 0" diaginertia="0.0025599 0.0025599 0.0021942" />
+                <joint name="R_wrist_1_joint" class="size1" />
+                <geom mesh="wrist1_0" material="black" class="visual" />
+                <geom mesh="wrist1_1" material="urblue" class="visual" />
+                <geom mesh="wrist1_2" material="jointgray" class="visual" />
+                <geom class="collision" pos="0 0.05 0" quat="1 1 0 0" size="0.04 0.07" />
+                <body name="R_wrist_2_link" pos="0 0.127 0">
+                  <inertial mass="1.219" pos="0 0 0.1" diaginertia="0.0025599 0.0025599 0.0021942" />
+                  <joint name="R_wrist_2_joint" axis="0 0 1" class="size1" />
+                  <geom mesh="wrist2_0" material="black" class="visual" />
+                  <geom mesh="wrist2_1" material="urblue" class="visual" />
+                  <geom mesh="wrist2_2" material="jointgray" class="visual" />
+                  <geom class="collision" size="0.04 0.06" pos="0 0 0.04" />
+                  <geom class="collision" pos="0 0.02 0.1" quat="1 1 0 0" size="0.04 0.04" />
+                  <body name="R_wrist_3_link" pos="0 0 0.1">
+                    <inertial mass="0.1889" pos="0 0.0771683 0" quat="1 0 0 1" diaginertia="0.000132134 9.90863e-05 9.90863e-05" />
+                    <joint name="R_wrist_3_joint" class="size1" />
+                    <geom material="linkgray" mesh="wrist3" class="visual" />
+                    <geom class="eef_collision" pos="0 0.08 0" quat="1 1 0 0" size="0.04 0.02" />
+                    <site name="R_attachment_site" pos="0 0.1 0" quat="-1 1 0 0" />
+                    <body name="R_flange" pos="0 0.1 0" quat="-1 1 0 0">
+                      <body name="R_orientation" euler="0 0 1.57079632679">
+                        <body name="R_hand" childclass="panda_panda" quat="0 0 0 1">
+                          <inertial mass="0.73" pos="-0.01 0 0.03" diaginertia="0.001 0.0025 0.0017" />
+                          <geom mesh="hand_0" material="panda_off_white" class="panda_visual" />
+                          <geom mesh="hand_1" material="panda_black" class="panda_visual" />
+                          <geom mesh="hand_2" material="panda_black" class="panda_visual" />
+                          <geom mesh="hand_3" material="panda_white" class="panda_visual" />
+                          <geom mesh="hand_4" material="panda_off_white" class="panda_visual" />
+                          <geom mesh="hand_c" class="panda_collision" />
+                          <body name="R_left_finger" pos="0 0 0.0584">
+                            <inertial mass="0.015" pos="0 0 0" diaginertia="2.375e-6 2.375e-6 7.5e-7" />
+                            <joint name="R_finger_joint1" class="panda_finger" />
+                            <geom mesh="finger_0" material="panda_off_white" class="panda_visual" />
+                            <geom mesh="finger_1" material="panda_black" class="panda_visual" />
+                            <geom mesh="finger_0" class="panda_collision" />
+                            <geom class="panda_fingertip_pad_collision_1" />
+                            <geom class="panda_fingertip_pad_collision_2" />
+                            <geom class="panda_fingertip_pad_collision_3" />
+                            <geom class="panda_fingertip_pad_collision_4" />
+                            <geom class="panda_fingertip_pad_collision_5" />
+                          </body>
+                          <body name="R_right_finger" pos="0 0 0.0584" quat="0 0 0 1">
+                            <inertial mass="0.015" pos="0 0 0" diaginertia="2.375e-6 2.375e-6 7.5e-7" />
+                            <joint name="R_finger_joint2" class="panda_finger" />
+                            <geom mesh="finger_0" material="panda_off_white" class="panda_visual" />
+                            <geom mesh="finger_1" material="panda_black" class="panda_visual" />
+                            <geom mesh="finger_0" class="panda_collision" />
+                            <geom class="panda_fingertip_pad_collision_1" />
+                            <geom class="panda_fingertip_pad_collision_2" />
+                            <geom class="panda_fingertip_pad_collision_3" />
+                            <geom class="panda_fingertip_pad_collision_4" />
+                            <geom class="panda_fingertip_pad_collision_5" />
+                          </body>
+                          <site name="R_grasp" pos="0 0 .1029" size=".001" />
+                        </body>
+                      </body>
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+    <geom name="teal_mat" type="box" pos="0 -0.222 0.0005" size="0.274 0.119 0.0005" />
+    <geom name="foam_edge-1_-1" type="box" pos="-0.25 -0.222 0.0011" size="0.003 0.086 0.0004" />
+    <geom name="foam_edge-1_1" type="box" pos="0.25 -0.222 0.0011" size="0.003 0.086 0.0004" />
+    <geom name="ice_flask-1_0" type="cylinder" pos="-0.55 0.321 0.067" size="0.034 0.067" />
+    <geom name="paper_flask-1_0" type="cylinder" pos="-0.55 0.321 0.067" size="0.0345 0.022" />
+    <geom name="denim_neck-1_0" type="cylinder" pos="-0.55 0.321 0.143" size="0.022 0.009" />
+    <geom name="sky_bottleCap-1_0" type="cylinder" pos="-0.55 0.321 0.155" size="0.024 0.007" />
+    <geom name="ice_flask-1_1" type="cylinder" pos="-0.466 0.321 0.055" size="0.034 0.055" />
+    <geom name="paper_flask-1_1" type="cylinder" pos="-0.466 0.321 0.055" size="0.0345 0.022" />
+    <geom name="denim_neck-1_1" type="cylinder" pos="-0.466 0.321 0.119" size="0.022 0.009" />
+    <geom name="coral_bottleCap-1_1" type="cylinder" pos="-0.466 0.321 0.131" size="0.024 0.007" />
+    <geom name="ice_flask-1_2" type="cylinder" pos="-0.382 0.321 0.043" size="0.034 0.043" />
+    <geom name="paper_flask-1_2" type="cylinder" pos="-0.382 0.321 0.043" size="0.0345 0.022" />
+    <geom name="denim_neck-1_2" type="cylinder" pos="-0.382 0.321 0.095" size="0.022 0.009" />
+    <geom name="sky_bottleCap-1_2" type="cylinder" pos="-0.382 0.321 0.107" size="0.024 0.007" />
+    <geom name="denim_mat" type="box" pos="0 0.222 0.0005" size="0.274 0.119 0.0005" />
+    <geom name="foam_edge1_-1" type="box" pos="-0.25 0.222 0.0011" size="0.003 0.086 0.0004" />
+    <geom name="foam_edge1_1" type="box" pos="0.25 0.222 0.0011" size="0.003 0.086 0.0004" />
+    <geom name="ice_flask1_0" type="cylinder" pos="0.55 0.321 0.067" size="0.034 0.067" />
+    <geom name="paper_flask1_0" type="cylinder" pos="0.55 0.321 0.067" size="0.0345 0.022" />
+    <geom name="denim_neck1_0" type="cylinder" pos="0.55 0.321 0.143" size="0.022 0.009" />
+    <geom name="sky_bottleCap1_0" type="cylinder" pos="0.55 0.321 0.155" size="0.024 0.007" />
+    <geom name="ice_flask1_1" type="cylinder" pos="0.466 0.321 0.055" size="0.034 0.055" />
+    <geom name="paper_flask1_1" type="cylinder" pos="0.466 0.321 0.055" size="0.0345 0.022" />
+    <geom name="denim_neck1_1" type="cylinder" pos="0.466 0.321 0.119" size="0.022 0.009" />
+    <geom name="coral_bottleCap1_1" type="cylinder" pos="0.466 0.321 0.131" size="0.024 0.007" />
+    <geom name="ice_flask1_2" type="cylinder" pos="0.382 0.321 0.043" size="0.034 0.043" />
+    <geom name="paper_flask1_2" type="cylinder" pos="0.382 0.321 0.043" size="0.0345 0.022" />
+    <geom name="denim_neck1_2" type="cylinder" pos="0.382 0.321 0.095" size="0.022 0.009" />
+    <geom name="sky_bottleCap1_2" type="cylinder" pos="0.382 0.321 0.107" size="0.024 0.007" />
+    <body name="rack" pos="0 0.222 0.0651">
+      <inertial pos="0 0 -0.013" mass="0.19" diaginertia="0.00076 0.0032 0.0036" />
+      <freejoint />
+      <geom name="ice_base" type="box" pos="0 0 -0.057" size="0.222 0.071 0.008" contype="2" conaffinity="5" solref=".004 1" condim="4" friction="1.15 .004 .001" />
+      <geom name="sky_shelf" type="box" pos="0 0 0.003" size="0.146 0.066 0.007" contype="2" conaffinity="5" solref=".004 1" condim="4" friction="1.15 .004 .001" />
+      <geom name="denim_end-1" type="box" pos="-0.142 0 -0.019" size="0.007 0.065 0.033" />
+      <geom name="ice_grip-1" type="box" pos="-0.19 0 -0.002" size="0.024 0.027 0.049" contype="2" conaffinity="5" solref=".004 1" condim="4" friction="1.15 .004 .001" />
+      <geom name="sky_band-1" type="box" pos="-0.19 0 -0.033" size="0.0241 0.0272 0.007" />
+      <geom name="denim_end1" type="box" pos="0.142 0 -0.019" size="0.007 0.065 0.033" />
+      <geom name="ice_grip1" type="box" pos="0.19 0 -0.002" size="0.024 0.027 0.049" contype="2" conaffinity="5" solref=".004 1" condim="4" friction="1.15 .004 .001" />
+      <geom name="sky_band1" type="box" pos="0.19 0 -0.033" size="0.0241 0.0272 0.007" />
+      <geom name="ice_tube-1_-2" type="cylinder" pos="-0.1 -0.031 0.008" size="0.016 0.057" />
+      <geom name="teal_liquid-1_-2" type="cylinder" pos="-0.1 -0.031 -0.026" size="0.0161 0.018" />
+      <geom name="paper_label-1_-2" type="cylinder" pos="-0.1 -0.031 0.035" size="0.0161 0.013" />
+      <geom name="teal_cap-1_-2" type="cylinder" pos="-0.1 -0.031 0.073" size="0.019 0.009" />
+      <geom name="ice_tube-1_-1" type="cylinder" pos="-0.05 -0.031 0.008" size="0.016 0.057" />
+      <geom name="sun_liquid-1_-1" type="cylinder" pos="-0.05 -0.031 -0.026" size="0.0161 0.018" />
+      <geom name="paper_label-1_-1" type="cylinder" pos="-0.05 -0.031 0.035" size="0.0161 0.013" />
+      <geom name="sun_cap-1_-1" type="cylinder" pos="-0.05 -0.031 0.073" size="0.019 0.009" />
+      <geom name="ice_tube-1_0" type="cylinder" pos="0 -0.031 0.008" size="0.016 0.057" />
+      <geom name="coral_liquid-1_0" type="cylinder" pos="0 -0.031 -0.026" size="0.0161 0.018" />
+      <geom name="paper_label-1_0" type="cylinder" pos="0 -0.031 0.035" size="0.0161 0.013" />
+      <geom name="coral_cap-1_0" type="cylinder" pos="0 -0.031 0.073" size="0.019 0.009" />
+      <geom name="ice_tube-1_1" type="cylinder" pos="0.05 -0.031 0.008" size="0.016 0.057" />
+      <geom name="lavender_liquid-1_1" type="cylinder" pos="0.05 -0.031 -0.026" size="0.0161 0.018" />
+      <geom name="paper_label-1_1" type="cylinder" pos="0.05 -0.031 0.035" size="0.0161 0.013" />
+      <geom name="lavender_cap-1_1" type="cylinder" pos="0.05 -0.031 0.073" size="0.019 0.009" />
+      <geom name="ice_tube-1_2" type="cylinder" pos="0.1 -0.031 0.008" size="0.016 0.057" />
+      <geom name="sky_liquid-1_2" type="cylinder" pos="0.1 -0.031 -0.026" size="0.0161 0.018" />
+      <geom name="paper_label-1_2" type="cylinder" pos="0.1 -0.031 0.035" size="0.0161 0.013" />
+      <geom name="sky_cap-1_2" type="cylinder" pos="0.1 -0.031 0.073" size="0.019 0.009" />
+      <geom name="ice_tube1_-2" type="cylinder" pos="-0.1 0.031 0.008" size="0.016 0.057" />
+      <geom name="sun_liquid1_-2" type="cylinder" pos="-0.1 0.031 -0.026" size="0.0161 0.018" />
+      <geom name="paper_label1_-2" type="cylinder" pos="-0.1 0.031 0.035" size="0.0161 0.013" />
+      <geom name="sun_cap1_-2" type="cylinder" pos="-0.1 0.031 0.073" size="0.019 0.009" />
+      <geom name="ice_tube1_-1" type="cylinder" pos="-0.05 0.031 0.008" size="0.016 0.057" />
+      <geom name="coral_liquid1_-1" type="cylinder" pos="-0.05 0.031 -0.026" size="0.0161 0.018" />
+      <geom name="paper_label1_-1" type="cylinder" pos="-0.05 0.031 0.035" size="0.0161 0.013" />
+      <geom name="coral_cap1_-1" type="cylinder" pos="-0.05 0.031 0.073" size="0.019 0.009" />
+      <geom name="ice_tube1_0" type="cylinder" pos="0 0.031 0.008" size="0.016 0.057" />
+      <geom name="lavender_liquid1_0" type="cylinder" pos="0 0.031 -0.026" size="0.0161 0.018" />
+      <geom name="paper_label1_0" type="cylinder" pos="0 0.031 0.035" size="0.0161 0.013" />
+      <geom name="lavender_cap1_0" type="cylinder" pos="0 0.031 0.073" size="0.019 0.009" />
+      <geom name="ice_tube1_1" type="cylinder" pos="0.05 0.031 0.008" size="0.016 0.057" />
+      <geom name="sky_liquid1_1" type="cylinder" pos="0.05 0.031 -0.026" size="0.0161 0.018" />
+      <geom name="paper_label1_1" type="cylinder" pos="0.05 0.031 0.035" size="0.0161 0.013" />
+      <geom name="sky_cap1_1" type="cylinder" pos="0.05 0.031 0.073" size="0.019 0.009" />
+      <geom name="ice_tube1_2" type="cylinder" pos="0.1 0.031 0.008" size="0.016 0.057" />
+      <geom name="teal_liquid1_2" type="cylinder" pos="0.1 0.031 -0.026" size="0.0161 0.018" />
+      <geom name="paper_label1_2" type="cylinder" pos="0.1 0.031 0.035" size="0.0161 0.013" />
+      <geom name="teal_cap1_2" type="cylinder" pos="0.1 0.031 0.073" size="0.019 0.009" />
+    </body>
+  </worldbody>
+  <actuator>
+    <general class="size3" name="L_shoulder_pan" joint="L_shoulder_pan_joint" />
+    <general class="size3" name="L_shoulder_lift" joint="L_shoulder_lift_joint" />
+    <general class="size3_limited" name="L_elbow" joint="L_elbow_joint" />
+    <general class="size1" name="L_wrist_1" joint="L_wrist_1_joint" />
+    <general class="size1" name="L_wrist_2" joint="L_wrist_2_joint" />
+    <general class="size1" name="L_wrist_3" joint="L_wrist_3_joint" />
+    <general class="panda_panda" name="L_actuator8" tendon="L_split" forcerange="-100 100" ctrlrange="0 255" gainprm="0.01568627451 0 0" biasprm="0 -100 -10" />
+    <general class="size3" name="R_shoulder_pan" joint="R_shoulder_pan_joint" />
+    <general class="size3" name="R_shoulder_lift" joint="R_shoulder_lift_joint" />
+    <general class="size3_limited" name="R_elbow" joint="R_elbow_joint" />
+    <general class="size1" name="R_wrist_1" joint="R_wrist_1_joint" />
+    <general class="size1" name="R_wrist_2" joint="R_wrist_2_joint" />
+    <general class="size1" name="R_wrist_3" joint="R_wrist_3_joint" />
+    <general class="panda_panda" name="R_actuator8" tendon="R_split" forcerange="-100 100" ctrlrange="0 255" gainprm="0.01568627451 0 0" biasprm="0 -100 -10" />
+  </actuator>
+  <contact>
+    <exclude body1="L_hand" body2="L_left_finger" />
+    <exclude body1="L_hand" body2="L_right_finger" />
+    <exclude body1="R_hand" body2="R_left_finger" />
+    <exclude body1="R_hand" body2="R_right_finger" />
+  </contact>
+  <tendon>
+    <fixed name="L_split">
+      <joint joint="L_finger_joint1" coef="0.5" />
+      <joint joint="L_finger_joint2" coef="0.5" />
+    </fixed>
+    <fixed name="R_split">
+      <joint joint="R_finger_joint1" coef="0.5" />
+      <joint joint="R_finger_joint2" coef="0.5" />
+    </fixed>
+  </tendon>
+  <equality>
+    <joint joint1="L_finger_joint1" joint2="L_finger_joint2" solimp="0.95 0.99 0.001" solref="0.005 1" />
+    <joint joint1="R_finger_joint1" joint2="R_finger_joint2" solimp="0.95 0.99 0.001" solref="0.005 1" />
+  </equality>
+</mujoco>

@@ -1,158 +1,158 @@
-// Opposing three-link fingers keep the axes of both driven pads parallel
-// to world Y. The other fingers fan out for clearance as the cube rises.
-const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x))
-const wrap = x => Math.atan2(Math.sin(x), Math.cos(x))
-function ease(t) {
-  t = clamp(t, 0, 1)
-  return t*t*(3-2*t)
-}
+import { initial, meshes, poses } from './shadow_motion.js'
 
-function finger(y, z) {
-  const a=.046, b=.044, dy=y-.058+.025, dz=z+.008
-  const elbow = Math.acos(clamp((dy*dy+dz*dz-a*a-b*b)/(2*a*b), -1, 1))
-  const base = Math.atan2(dz,dy)-Math.atan2(b*Math.sin(elbow),a+b*Math.cos(elbow))
-  return [base, elbow, Math.PI-base-elbow]
-}
+const clip = (x, bound) => Math.min(bound,Math.max(-bound,x))
+const rad = Math.PI/180
 
-function pose(y,z,spin,open) {
-  const main=[...finger(y,z),spin]
-  const guard=[1.62-.36*open,1.34-.24*open,.68-.17*open]
-  const spread=-.010+.460*open
-  return [...main,...main,-spread,...guard,spread,...guard,
-    .08-.12*open,1.25-.48*open,1.12-.41*open,.65-.27*open]
-}
-
-// hand.xml orders the twenty finger hinges before the free cube. Position
-// starts at qpos[20], orientation at [23] and angular velocity at qvel[23].
-function angle(q) {
-  const [w,x,y,z]=q.subarray(23)
-  return Math.atan2(2*(w*y+x*z),1-2*(y*y+z*z))
+// Undo wrist yaw and pitch. A good turn aligns the whole cube with
+// Ry(-90°) in palm axes, even if the hand itself is moving.
+export function cubePose(q) {
+  const a=q[0], b=q[1]
+  const c=Math.cos(a/2), s=Math.sin(a/2)
+  const w=q[27]*c-q[30]*s, y=q[29]*c+q[28]*s
+  const dot=w*Math.cos(b/2+Math.PI/4)-y*Math.sin(b/2+Math.PI/4)
+  const roll=-2*Math.atan2(y,w)-b
+  const dx=q[24]-.21301, z=q[26]-.01
+  const along=dx*Math.cos(a)-q[25]*Math.sin(a)
+  return {
+    roll:Math.atan2(Math.sin(roll),Math.cos(roll)),
+    error:2*Math.acos(Math.min(1,Math.abs(dot))),
+    x:(along-.034)*Math.cos(b)+z*Math.sin(b),
+    y:dx*Math.sin(a)+q[25]*Math.cos(a),
+    z:z*Math.cos(b)-(along-.034)*Math.sin(b),
+  }
 }
 
 export function createHand({mj,model,data}) {
-  const opt=model.opt, dt=opt.timestep, quarter=Math.PI/2
-  opt.delete()
-  let phase, start, target, turn, spin, grabStart, landing, stable, stalled
-  function go(name) {
-    phase=name
-    start=data.time
-    stable=stalled=0
+  const body = name => mj.mj_name2id(model,mj.mjtObj.mjOBJ_BODY.value,name)
+  const cube = body('cube')
+  const pads = ['rh_thdistal','rh_mfdistal','rh_rfdistal'].map(body)
+  let tick, phase, gripAt, stable, pulse, sign, pull, grip
+  // Check the actual manifold, including the thumb in opposition.
+  function contacts() {
+    const list = data.contact
+    let mask=0
+    for (let i=0;i<data.ncon;i++) {
+      const c = list.get(i)
+      const a=model.geom_bodyid[c.geom1], b=model.geom_bodyid[c.geom2]
+      c.delete()
+      const j=pads.indexOf(a===cube?b:b===cube?a:-1)
+      if (j>=0) mask |= 1<<j
+    }
+    list.delete()
+    return mask
   }
   function reset() {
     mj.mj_resetData(model,data)
-    grabStart=null
-    spin=turn=0
-    target=quarter
-    data.ctrl.set(pose(.048,.025,0,.24))
-    data.qpos.set(data.ctrl)
+    data.qpos.set(initial)
+    data.ctrl.set(poses[0])
+    tick=stable=pulse=0
+    grip=0
+    sign=1
+    gripAt=null
+    pull=null
+    phase='Cradle'
     mj.mj_forward(model,data)
-    go('Pinch')
   }
-  function perturb() {
-    target+=quarter
-    if (phase==='success') go('Pinch')
+
+  function blend(u,a,b,t) {
+    const s=t*t*(3-2*t)
+    for (let i=0;i<u.length;i++) u[i]=poses[a][i]*(1-s)+poses[b][i]*s
   }
-  function grab(x) {
-    if (!Number.isFinite(x)) throw new RangeError('Invalid cube drag coordinate')
-    if (!grabStart) {
-      grabStart={x,angle:phase==='Lower'||phase==='Release' ? landing : turn}
-      if (phase==='success') go('Pinch')
+
+  function control(p,u,v) {
+    const step=tick-160
+    if (step<0) return
+    if (step<345) {
+      const i=Math.floor(step/115)
+      blend(u,i,i+1,((step%115)+1)/115)
+      phase=i===0?'Curl':'Roll'
+      // Correct lateral drift and undershoot with the two flexors and wrist.
+      const deviation=clip(p.y*22,.09)*Math.sin(Math.PI*step/345)
+      u[10]-=deviation
+      u[13]+=deviation
+      if (step>150 && step<265) {
+        const lag=clip((step-150)/115,1)
+        const assist=clip((.31+.90*lag-p.roll)*.22,.08)*Math.sin(Math.PI*lag)
+        u[1]+=assist
+        u[11]+=assist
+        u[14]+=assist
+      }
+      return
     }
-    // Drag sets an angle command. Only the fingers can move the cube.
-    target=grabStart.angle+clamp((x-grabStart.x)/.035,-2,2)*quarter
-  }
-  function release() {
-    grabStart=null
-    target=Math.round(target/quarter)*quarter
+    // Wait for the block to tip over the edge before regrasping.
+    if (gripAt==null && p.roll>68*rad && p.x<.084) gripAt=tick
+    if (gripAt==null) {
+      phase='Roll'
+      const assist=Math.min(.25,(step-345)*.002)
+      u[1]=poses[3][1]+assist
+      u[11]=poses[3][11]+assist
+      u[14]=poses[3][14]+assist
+      if (step>515) phase='failed'
+      return
+    }
+    const t=Math.min(1,(tick-gripAt+1)/210)
+    blend(u,3,4,t)
+    u[2]+=t*clip((p.x-.055)*7,.09)
+    u[4]+=t*clip((p.y-.003)*5,.045)
+    phase=t<1?'Regrasp':'Hold'
+    if (t===1) {
+      if (tick%5===0) grip=contacts()
+      const secure=grip===7 && p.error<8*rad && p.x>.039 && p.x<.075 && Math.abs(p.y)<.017 &&
+        p.z>.03 && p.z<.047 && Math.hypot(...v.subarray(24,27))<.01 &&
+        Math.hypot(...v.subarray(27,30))<.2 && data.qfrc_constraint[26]>.25
+      stable=secure?stable+1:0
+      if (stable>=100 && !pull) phase='success'
+      else if (tick-gripAt>570 && !pull && !stable) phase='failed'
+    }
   }
   function step() {
-    const q=data.qpos, t=data.time-start
-    turn+=wrap(angle(q)-turn)
-    let height=0, grip=1, open=1
-    if (phase==='Pinch') {
-      grip=ease(t/.35)
-      // The index and ring fingers center the cube before passing it to the rollers.
-      open=.24*(1-ease(data.time/.14))+ease((t-.15)/.32)
-      if (t>.5) go('Lift')
-    } else if (phase==='Lift') {
-      height=ease(t/.46)
-      if (t>.5 && q[22]>.057) go('Rotate')
-      else if (t>.9) go('failed')
-    } else if (phase==='Rotate') {
-      height=1
-      // Rate-limit the rollers and close the loop on cube angle and velocity.
-      const error=target-turn, omega=data.qvel[24]
-      spin+=dt*clamp(13*error-.25*omega,-3,3)
-      stable=(!grabStart && Math.abs(error)<.01 && Math.abs(omega)<.1) ? stable+dt : 0
-      stalled=Math.abs(error)>.08 && Math.abs(omega)<.1 ? stalled+dt : 0
-      if (stable>.09) {
-        landing=target
-        go('Lower')
-      } else if (stalled>.55 || q[22]<.048) go('failed')
-    } else if (phase==='Lower') {
-      height=1-ease(t/.46)
-      if (t>.55) go('Release')
-    } else if (phase==='Release') {
-      grip=1-ease(t/.33)
-      open=1-ease(t/.48)
-      if (t>.58) {
-        // Check the full quaternion at rest, including any tilt across the palm.
-        const aligned=Math.abs(q[23]*Math.cos(landing/2)+q[25]*Math.sin(landing/2))
-        if (aligned<Math.cos(.025) || Math.abs(q[22]-.025)>.001) go('failed')
-        else go(grabStart || Math.abs(target-landing)>.01 ? 'Pinch' : 'success')
-      }
-    } else {
-      open=grip=0
-    }
-    const z=.025+.042*height
-    const dz=height*clamp(.45*(z-q[22]),-.003,.003)
-    // On loss of grip hold the last actuator command until the next trial.
-    if (phase!=='failed') data.ctrl.set(pose(.048-.0116*grip,z+dz,spin,open))
+    // A second MjData can grow WASM memory and detach previous views.
+    const q=data.qpos, v=data.qvel
+    const p=cubePose(q)
+    if (p.z<-.02 || Math.abs(p.y)>.09 || p.x>.2) phase='failed'
+    if (phase!=='failed') control(p,data.ctrl,v)
+    // Only an explicit interaction applies external force to the free body.
+    const f=data.qfrc_applied
+    f[24]=pull?clip(28*(pull.x-q[24])-1.1*v[24],1.3):0
+    f[25]=pull?clip(28*(pull.y-q[25])-1.1*v[25],1.3):pulse>0 ? .19*sign : 0
+    if (pulse>0) --pulse
     mj.mj_step(model,data)
-    if (q[22]<.014 && phase!=='failed') go('failed')
+    tick++
   }
   reset()
   return {
-    reset,step,perturb,grab,release,
-    dragOrigin:()=>Array.from(data.qpos.slice(20,23)),
-    get target(){return target},
-    get phase(){
-      if (phase!=='Rotate') return phase
-      const degrees=x=>Math.round(x*180/Math.PI)+'°'
-      return degrees(turn)+' → '+degrees(target)
-    }
+    reset,step,
+    perturb(direction) {
+      if (pulse) return
+      pulse=10
+      sign=direction===1 || direction===-1 ? direction : -sign
+    },
+    dragOrigin:()=>Array.from(data.qpos.slice(24,27)),
+    grab(x,y) { if (Number.isFinite(x+y)) pull={x,y} },
+    release() { pull=null },
+    get grip() { return grip },
+    get phase() { return pull?'drag':phase },
   }
 }
 
-const faces = {citrine:'#ffce3e', indigo:'#9184ff', coral:'#ff684b',
-  mint:'#51ebbc', azure:'#51baff', orchid:'#f179bf'}
-export const handProject = {
-  id:'hand', title:'In-hand rotation', short:'Hand',
-  description:'Pinch, lift and turn a cube between two powered fingertips.',
-  method:'IK · Pose feedback', detail:'The index and ring fingers center the cube. The thumb and middle finger turn it by friction, adjusting to its measured height and angle.',
-  metric:({qpos})=>'Lift '+Math.max(0,Math.round(1000*(qpos[22]-.025)))+' mm',
-  action:'Turn 90°', xml:'hand.xml', live:createHand,
-  labels:{success:'Aligned',failed:'Lost grip'},
-  camera:{eye:[-.31,-.49,.55],focus:[.008,-.015,.018],width:.30,height:.325},
-  lineWidth:1.75,
-  interaction:{
-    draggable:info=>info.body==='cube', plane:'xz',
-    hint:'Drag the cube sideways', goalHint:'Release to align',
-  },
-  style({name}) {
-    if (faces[name]) return {ink:faces[name],solid:faces[name],region:name,round:.00035,stroke:.25}
+const faces={citrine:'#ffce3e',indigo:'#8976fc',coral:'#ff684b',mint:'#51ebbc',azure:'#51baff',orchid:'#eb79ae'}
+export const handProject={
+  id:'hand', title:'Shadow Hand', short:'Hand', xml:'shadow/hand.xml', assets:meshes,
+  description:'Roll a free cube across the palm, then close three fingertips around its new face.',
+  method:'Trajectory + pose feedback', detail:'20 actuators drive 24 joints. Optimized references adapt to simulated cube pose. A turn counts when three fingers hold the cube within 8° of its target for 0.2 s.',
+  live:createHand, rate:.5, autoPerturb:false, repeat:true, delay:1.1,
+  metric:({qpos})=>'Target error '+Math.round(cubePose(qpos).error/rad)+'°',
+  action:'Nudge', labels:{success:'Secured',failed:'Missed turn'},
+  coverCamera:{focus:[.279,0,.039],width:.366,height:.238}, coverTime:.798,
+  camera:{eye:[.03,-.52,.76],focus:[.302,0,.045],width:.36,height:.29},
+  lineWidth:1.9,
+  interaction:{draggable:info=>info.body==='cube', hint:'Pull the cube',goalHint:'Release to test the grip'},
+  style({name,body,group,rgba}) {
+    if (group===3) return {hidden:true}
+    if (faces[name]) return {ink:faces[name],solid:faces[name],region:name,round:.00035,stroke:.22}
     if (name==='core') return {ink:'#080c13',solid:'#192030',round:.002}
-    if (name.startsWith('pin-')) return {ink:'#56697e',solid:'#39455c',region:name,stroke:.35}
-    if (name.startsWith('pad-') || name==='wristband' || name.startsWith('mark-'))
-      return {ink:'#5cf6cd',solid:'#41d9ad',round:.001}
-    if (name.startsWith('wheel-') || name.startsWith('tip-') || name==='cuffcap')
-      return {ink:'#202835',solid:'#233249'}
-    if (name.startsWith('hinge-')) return {ink:'#111622',solid:'#53627b'}
-    if (name==='socket') return {ink:'#45566e',solid:'#54657b',region:name,stroke:.48}
-    if (name==='axle') return {ink:'#0b1018',solid:'#212a35',region:name,stroke:.5}
-    if (name==='cuff') return {ink:'#0d1421',solid:'#dce5f2',region:name}
-    if (name==='thenar' || name==='thumb-base') return {ink:'#171d2b',solid:'#707f95',region:'thumb mount'}
-    if (name==='inlay') return {ink:'#1b2330',solid:'#404a60',round:.003}
-    return {ink:'#090c13',solid:'#dae2ee',round:.006}
-  }
+    const tip=body.endsWith('distal'), metal=rgba[0]>.6
+    return {machined:true,region:body,stroke:tip ? 1 : .88,
+      ink:tip?'#14191b':'#090a0b',solid:tip?'#435765':metal?'#99adbf':'#d3dce4'}
+  },
 }

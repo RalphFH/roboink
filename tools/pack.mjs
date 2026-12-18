@@ -21,7 +21,7 @@ const html = read('index.html')
 const jsTag = html.match(/<script type="module"[^>]* src="([^"]+)"><\/script>/)
 const cssTag = html.match(/<link rel="stylesheet"[^>]* href="([^"]+)">/)
 if (!jsTag || !cssTag) throw new Error('Expected a single Vite entry and stylesheet')
-const legal = ['mujoco','three'].map(id => id+'\n'+read('licenses/'+id+'.txt')).join('\n')
+const legal = ['mujoco','three'].map(id => id+'\n'+read('licenses/'+id+'.txt')).concat(files.filter(path=>path.startsWith('licenses/')).map(path=>read(path))).join('\n')
 const out = html
   .replaceAll('./mark.svg', 'data:image/svg+xml;base64,'+read('mark.svg','base64'))
   .replace(cssTag[0], () => '<style>'+read(cssTag[1])+'</style>')

@@ -1,3 +1,17 @@
+// Restore the original mesh paths in the in-memory filesystem. Some static
+// hosts already decode gzip, so only inflate streams with a gzip header.
+export async function loadSceneModel(mj,xml,assets) {
+  const files=await Promise.all(Object.entries(assets).map(async ([name,bytes])=>{
+    if (!name.endsWith('.gz')) return [name,bytes]
+    if (bytes[0]===31 && bytes[1]===139) {
+      const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
+      bytes=new Uint8Array(await new Response(stream).arrayBuffer())
+    }
+    return [name.slice(0,-3),bytes]
+  }))
+  return loadModel(mj,xml,Object.fromEntries(files))
+}
+
 /**
  * Compile MJCF with an optional in-memory asset bundle. Keys are paths relative
  * to the top-level XML, e.g. { "meshes/link.stl": new Uint8Array(buffer) }.
