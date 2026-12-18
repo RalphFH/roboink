@@ -7,23 +7,52 @@
   <title>RoboInk · Interactive robot demos</title>
   <meta name="description" content="Explore robot demos in 3D line art. Drag objects, orbit the scene and replay motion. Runs in your browser with MuJoCo and WebGL.">
   <meta property="og:title" content="RoboInk · Interactive robot demos">
-  <meta property="og:description" content="Nudge a juggling ball, rotate a cube or rock a bridge. Watch the robot respond in real time.">
+  <meta property="og:description" content="Step into seven interactive MuJoCo scenes. Push a walking humanoid, deflect a football or move a coaster while a robot serves coffee.">
   <meta property="og:type" content="website">
   <link rel="icon" type="image/svg+xml" href="./mark.svg">
-  <script type="module" crossorigin src="./assets/index-CO-onsVP.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-BK7d6N7G.css">
+  <script type="module" crossorigin src="./assets/index-12cMcZQA.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-Gs_WV5IX.css">
 </head>
 <body>
+  <section id="gallery" hidden aria-label="Robot gallery">
+    <div class="masthead">
+      <div class="brand"><img src="./mark.svg" width="32" height="32" alt="">RoboInk</div>
+      <a href="https://github.com/RalphFH/roboink#bring-your-own-robot" target="_blank" rel="noreferrer">Add a demo ↗</a>
+      <a href="https://github.com/RalphFH/roboink" target="_blank" rel="noreferrer">GitHub ↗</a>
+    </div>
+    <div class="shelf"><h1>Robot gallery</h1><output aria-live="polite"></output>
+      <label class="method-filter">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>
+        <select aria-label="Control method"></select>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+      </label>
+    </div>
+    <div class="filters" role="group" aria-label="Robot configuration">
+    </div>
+    <div class="tiles"></div>
+    <div class="colophon">RoboInk &nbsp; / &nbsp; MuJoCo WASM + Three.js</div>
+  </section>
   <aside id="library" aria-label="Task library">
-    <div class="brand"><img src="./mark.svg" width="30" height="30" alt="">RoboInk</div>
+    <a class="brand home-link" href="#gallery"><img src="./mark.svg" width="30" height="30" alt="">RoboInk <span>Gallery ↖</span></a>
     <nav id="tasks" aria-label="Choose a task"></nav>
     <section id="inspector">
       <h2 class="eyebrow">Controller</h2>
       <strong id="method"></strong>
       <p id="detail"></p>
     </section>
+    <button type="button" id="inspect" hidden aria-controls="policy" aria-expanded="false">Inspect policy ↗</button>
     <div class="engine"><i></i>MuJoCo WASM</div>
   </aside>
+  <section id="policy" aria-label="Policy inspector" hidden>
+    <button id="close-policy" aria-label="Close inspector">×</button>
+    <p class="kicker" id="policy-kind"></p><h2 id="architecture"></h2>
+    <p id="about-policy"></p>
+    <div class="kicker" id="signal-status"></div>
+    <div id="signals"></div><div id="out-label"></div><strong id="out-value"></strong>
+    <p id="training"></p><a id="train-link" target="_blank" rel="noreferrer">Training code ↗</a>
+    <a id="model-link" target="_blank" rel="noreferrer" hidden></a>
+    <a id="hand-link" target="_blank" rel="noreferrer" hidden></a>
+  </section>
   <main>
     <canvas id="scene" aria-label="Interactive robot. Drag to orbit, scroll to zoom."></canvas>
     <header>
