@@ -1,0 +1,82 @@
+<mujoco model="Cascade">
+  <compiler angle="radian"/>
+  <option timestep=".0005" integrator="implicitfast" gravity="0 0 -9.81"/>
+  <default>
+    <joint axis="0 -1 0" armature="0.2"/>
+    <position kp="100000" kv="400" forcerange="-130 130"/>
+    <geom contype="0" conaffinity="0" density="20"/>
+    <default class="contact">
+      <geom contype="1" conaffinity="1" condim="3" friction=".5 .005 .0001" solref=".003 1" solimp=".995 .995 .001"/>
+    </default>
+  </default>
+  <worldbody>
+    <geom name="bed" type="box" size="1.46 .54 .025" pos="0 0 -.025" class="contact"/>
+    <geom name="left_base" type="cylinder" size=".16 .03" pos="-1.16 .34 .03"/>
+    <geom name="left_tower" type="cylinder" size=".108 .11" pos="-1.16 .34 .165"/>
+    <body name="left_upper" pos="-1.16 .34 .27" gravcomp="1">
+      <joint name="left_shoulder"/>
+      <geom type="capsule" size=".076" fromto="0 0 0 .65 0 0"/>
+      <geom name="left_collar" type="cylinder" size=".081" fromto=".133 0 0 .191 0 0" mass="0"/>
+      <geom name="left_hub" type="cylinder" size=".098" fromto="0 -.127 0 0 .127 0"/>
+      <geom name="left_led" type="cylinder" size=".042" fromto="0 -.128 0 0 -.139 0"/>
+      <body name="left_fore" pos=".65 0 0" gravcomp="1">
+        <joint name="left_elbow"/>
+        <geom type="capsule" size=".055" fromto="0 0 0 .63 0 0"/>
+        <geom name="left_sleeve" type="cylinder" size=".060" fromto=".472 0 0 .51 0 0" mass="0"/>
+        <geom name="left_hinge" type="cylinder" size=".087" fromto="0 -.088 0 0 .088 0"/>
+        <geom name="left_boss" type="cylinder" size=".048" fromto="0 -.088 0 0 -.094 0"/>
+        <geom name="left_bolt" type="cylinder" size=".018" fromto="0 -.094 0 0 -.099 0" mass="0"/>
+        <body name="left_wrist" pos=".63 0 0" gravcomp="1">
+          <joint name="left_pitch"/>
+          <geom type="cylinder" size=".069" fromto="0 -.076 0 0 .076 0"/>
+          <geom name="left_shaft" type="cylinder" size=".025" fromto="0 -.076 0 0 -.24 0"/>
+          <geom name="left_paddle" type="box" pos="0 -.34 0" size=".128 .13 .012" class="contact"/>
+        </body>
+      </body>
+    </body>
+    <geom name="right_base" type="cylinder" size=".16 .03" pos="1.16 .34 .03"/>
+    <geom name="right_tower" type="cylinder" size=".108 .11" pos="1.16 .34 .165"/>
+    <body name="right_upper" pos="1.16 .34 .27" gravcomp="1">
+      <joint name="right_shoulder"/>
+      <geom type="capsule" size=".076" fromto="0 0 0 .65 0 0"/>
+      <geom name="right_collar" type="cylinder" size=".081" fromto=".133 0 0 .191 0 0" mass="0"/>
+      <geom name="right_hub" type="cylinder" size=".098" fromto="0 -.127 0 0 .127 0"/>
+      <geom name="right_led" type="cylinder" size=".042" fromto="0 -.128 0 0 -.139 0"/>
+      <body name="right_fore" pos=".65 0 0" gravcomp="1">
+        <joint name="right_elbow"/>
+        <geom type="capsule" size=".055" fromto="0 0 0 .63 0 0"/>
+        <geom name="right_sleeve" type="cylinder" size=".060" fromto=".472 0 0 .51 0 0" mass="0"/>
+        <geom name="right_hinge" type="cylinder" size=".087" fromto="0 -.088 0 0 .088 0"/>
+        <geom name="right_boss" type="cylinder" size=".048" fromto="0 -.088 0 0 -.094 0"/>
+        <geom name="right_bolt" type="cylinder" size=".018" fromto="0 -.094 0 0 -.099 0" mass="0"/>
+        <body name="right_wrist" pos=".63 0 0" gravcomp="1">
+          <joint name="right_pitch"/>
+          <geom type="cylinder" size=".069" fromto="0 -.076 0 0 .076 0"/>
+          <geom name="right_shaft" type="cylinder" size=".025" fromto="0 -.076 0 0 -.24 0"/>
+          <geom name="right_paddle" type="box" pos="0 -.34 0" size=".128 .13 .012" class="contact"/>
+        </body>
+      </body>
+    </body>
+    <!-- All three balls share the same workspace, with full free joints. -->
+    <body name="amber" pos="-.48 0 1.10">
+      <freejoint/>
+      <geom name="amber" type="sphere" size=".062" mass=".05" class="contact"/>
+    </body>
+    <body name="aqua" pos=".12 0 1.54">
+      <freejoint/>
+      <geom name="aqua" type="sphere" size=".062" mass=".05" class="contact"/>
+    </body>
+    <body name="coral" pos=".24 0 .76">
+      <freejoint/>
+      <geom name="coral" type="sphere" size=".062" mass=".05" class="contact"/>
+    </body>
+  </worldbody>
+  <actuator>
+    <position joint="left_shoulder"/>
+    <position joint="left_elbow"/>
+    <position joint="left_pitch"/>
+    <position joint="right_shoulder"/>
+    <position joint="right_elbow"/>
+    <position joint="right_pitch"/>
+  </actuator>
+</mujoco>

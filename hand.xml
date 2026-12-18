@@ -1,0 +1,205 @@
+<mujoco model="RoboInk dexterous hand">
+  <compiler angle="radian"/>
+  <option timestep=".001" integrator="implicitfast" cone="elliptic" impratio="10" iterations="28"/>
+  <default>
+    <joint damping=".015" armature=".000035"/>
+    <geom contype="0" conaffinity="0" mass="0" rgba=".16 .21 .3 1"/>
+    <position kp="7" kv=".064" forcerange="-.9 .9"/>
+    <!-- The armature and grip pads can contact both the object and other digits. -->
+    <default class="digit">
+      <geom type="capsule" contype="1" conaffinity="3" size=".009" mass=".012"
+            friction=".8 .001 .0001" solref=".005 1"/>
+    </default>
+    <!-- The finite contact patch supports torsional friction about its normal. -->
+    <default class="rubber">
+      <geom type="box" contype="1" conaffinity="3" mass=".005"
+            condim="4" friction="1.45 .009 .0001" solref=".004 1" solimp=".96 .99 .001"/>
+    </default>
+  </default>
+  <worldbody>
+    <body name="hand">
+      <geom name="palm" type="box" pos=".011 0 -.015" size=".063 .057 .015"
+            contype="1" conaffinity="3" friction=".55 .002 .0001" solref=".006 1"/>
+      <geom name="inlay" type="box" pos="0 0 -.00285" size=".045 .040 .003"/>
+      <geom name="heel" type="box" pos=".01 -.028 -.022" size=".056 .040 .014"/>
+      <geom name="wrist" type="cylinder" zaxis="0 1 0" pos=".032 -.079 -.027" size=".024 .015"/>
+      <geom name="wristband" type="cylinder" zaxis="0 1 0" pos=".032 -.088 -.027" size=".025 .002"/>
+      <geom name="cuff" type="cylinder" zaxis="0 1 0" pos=".032 -.107 -.027" size=".029 .015"/>
+      <geom name="cuffcap" type="cylinder" zaxis="0 1 0" pos=".032 -.122 -.027" size=".026 .002"/>
+      <geom name="socket" type="cylinder" zaxis="0 1 0" pos=".032 -.124 -.027" size=".016 .001"/>
+      <geom name="axle" type="cylinder" zaxis="0 1 0" pos=".032 -.125 -.027" size=".010 .001"/>
+      <geom name="knuckles" type="box" pos=".013 .048 -.014" size=".062 .015 .013"/>
+      <geom name="thenar" type="capsule" fromto="-.042 -.022 -.008 -.036 -.058 -.008" size=".015"/>
+      <geom name="thumb-base" type="capsule" fromto="-.036 -.058 -.008 0 -.058 -.008" size=".014"/>
+      <body name="thumb-base" pos="0 -0.058 -.008">
+        <joint name="thumb-0" axis="-1 0 0" range="-.40 2.95"/>
+        <geom name="bone-thumb-0" class="digit" fromto="0 0 0 0 -0.046 0"/>
+        <geom name="hinge-thumb-0" type="cylinder" zaxis="1 0 0" size=".010 .010"/>
+        <geom name="pin-thumb-0--1" type="cylinder" pos="-0.01 0 0" zaxis="1 0 0" size=".0055 .0006"/>
+        <geom name="pin-thumb-0-1" type="cylinder" pos="0.01 0 0" zaxis="1 0 0" size=".0055 .0006"/>
+        <body name="thumb-1" pos="0 -0.046 0">
+          <joint name="thumb-1" axis="-1 0 0" range="-.40 2.95"/>
+          <geom name="bone-thumb-1" class="digit" fromto="0 0 0 0 -0.044 0"/>
+          <geom name="hinge-thumb-1" type="cylinder" zaxis="1 0 0" size=".010 .010"/>
+          <geom name="pin-thumb-1--1" type="cylinder" pos="-0.01 0 0" zaxis="1 0 0" size=".0055 .0006"/>
+          <geom name="pin-thumb-1-1" type="cylinder" pos="0.01 0 0" zaxis="1 0 0" size=".0055 .0006"/>
+          <body name="thumb-2" pos="0 -0.044 0">
+            <joint name="thumb-2" axis="-1 0 0" range="-.40 2.95"/>
+            <geom name="bone-thumb-2" class="digit" fromto="0 0 0 0 -0.025 0"/>
+            <geom name="hinge-thumb-2" type="cylinder" zaxis="1 0 0" size=".010 .010"/>
+            <geom name="pin-thumb-2--1" type="cylinder" pos="-0.01 0 0" zaxis="1 0 0" size=".0055 .0006"/>
+            <geom name="pin-thumb-2-1" type="cylinder" pos="0.01 0 0" zaxis="1 0 0" size=".0055 .0006"/>
+            <body name="thumb-roller" pos="0 -0.025 0">
+              <joint name="thumb-spin" axis="0 -1 0" damping=".0003" armature=".000005"/>
+              <geom name="wheel-thumb" type="cylinder" contype="1" conaffinity="3" pos="0 -0.003 0" zaxis="0 1 0" size=".017 .005" mass=".008"/>
+              <geom name="pad-thumb" class="rubber" pos="0 -0.01 0" size=".012 .003 .012"/>
+              <geom name="mark-thumb" type="cylinder" pos=".012 0.002 0" zaxis="0 1 0" size=".0025 .0005"/>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="middle-base" pos="0 0.058 -.008">
+        <joint name="middle-0" axis="1 0 0" range="-.40 2.95"/>
+        <geom name="bone-middle-0" class="digit" fromto="0 0 0 0 0.046 0"/>
+        <geom name="hinge-middle-0" type="cylinder" zaxis="1 0 0" size=".010 .010"/>
+        <geom name="pin-middle-0--1" type="cylinder" pos="-0.01 0 0" zaxis="1 0 0" size=".0055 .0006"/>
+        <geom name="pin-middle-0-1" type="cylinder" pos="0.01 0 0" zaxis="1 0 0" size=".0055 .0006"/>
+        <body name="middle-1" pos="0 0.046 0">
+          <joint name="middle-1" axis="1 0 0" range="-.40 2.95"/>
+          <geom name="bone-middle-1" class="digit" fromto="0 0 0 0 0.044 0"/>
+          <geom name="hinge-middle-1" type="cylinder" zaxis="1 0 0" size=".010 .010"/>
+          <geom name="pin-middle-1--1" type="cylinder" pos="-0.01 0 0" zaxis="1 0 0" size=".0055 .0006"/>
+          <geom name="pin-middle-1-1" type="cylinder" pos="0.01 0 0" zaxis="1 0 0" size=".0055 .0006"/>
+          <body name="middle-2" pos="0 0.044 0">
+            <joint name="middle-2" axis="1 0 0" range="-.40 2.95"/>
+            <geom name="bone-middle-2" class="digit" fromto="0 0 0 0 0.025 0"/>
+            <geom name="hinge-middle-2" type="cylinder" zaxis="1 0 0" size=".010 .010"/>
+            <geom name="pin-middle-2--1" type="cylinder" pos="-0.01 0 0" zaxis="1 0 0" size=".0055 .0006"/>
+            <geom name="pin-middle-2-1" type="cylinder" pos="0.01 0 0" zaxis="1 0 0" size=".0055 .0006"/>
+            <body name="middle-roller" pos="0 0.025 0">
+              <joint name="middle-spin" axis="0 -1 0" damping=".0003" armature=".000005"/>
+              <geom name="wheel-middle" type="cylinder" contype="1" conaffinity="3" pos="0 0.003 0" zaxis="0 1 0" size=".017 .005" mass=".008"/>
+              <geom name="pad-middle" class="rubber" pos="0 0.01 0" size=".012 .003 .012"/>
+              <geom name="mark-middle" type="cylinder" pos=".012 -0.002 0" zaxis="0 1 0" size=".0025 .0005"/>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="index-base" pos="-0.035 0.058 -.008">
+        <joint name="index-spread" axis="0 0 1" range="-.6 .6"/>
+        <joint name="index-0" axis="1 0 0" range="-.40 2.95"/>
+        <geom name="bone-index-0" class="digit" fromto="0 0 0 0 0.046 0"/>
+        <geom name="hinge-index-0" type="cylinder" zaxis="1 0 0" size=".010 .010"/>
+        <geom name="pin-index-0--1" type="cylinder" pos="-0.01 0 0" zaxis="1 0 0" size=".0055 .0006"/>
+        <geom name="pin-index-0-1" type="cylinder" pos="0.01 0 0" zaxis="1 0 0" size=".0055 .0006"/>
+        <body name="index-1" pos="0 0.046 0">
+          <joint name="index-1" axis="1 0 0" range="-.40 2.95"/>
+          <geom name="bone-index-1" class="digit" fromto="0 0 0 0 0.034 0"/>
+          <geom name="hinge-index-1" type="cylinder" zaxis="1 0 0" size=".010 .010"/>
+          <geom name="pin-index-1--1" type="cylinder" pos="-0.01 0 0" zaxis="1 0 0" size=".0055 .0006"/>
+          <geom name="pin-index-1-1" type="cylinder" pos="0.01 0 0" zaxis="1 0 0" size=".0055 .0006"/>
+          <body name="index-2" pos="0 0.034 0">
+            <joint name="index-2" axis="1 0 0" range="-.40 2.95"/>
+            <geom name="bone-index-2" class="digit" fromto="0 0 0 0 0.025 0"/>
+            <geom name="hinge-index-2" type="cylinder" zaxis="1 0 0" size=".010 .010"/>
+            <geom name="pin-index-2--1" type="cylinder" pos="-0.01 0 0" zaxis="1 0 0" size=".0055 .0006"/>
+            <geom name="pin-index-2-1" type="cylinder" pos="0.01 0 0" zaxis="1 0 0" size=".0055 .0006"/>
+            <geom name="tip-index" type="sphere" pos="0 0.025 0" size=".010" contype="1" conaffinity="3" mass=".004" friction=".7 .002 .0001"/>
+          </body>
+        </body>
+      </body>
+      <body name="ring-base" pos="0.035 0.058 -.008">
+        <joint name="ring-spread" axis="0 0 1" range="-.6 .6"/>
+        <joint name="ring-0" axis="1 0 0" range="-.40 2.95"/>
+        <geom name="bone-ring-0" class="digit" fromto="0 0 0 0 0.046 0"/>
+        <geom name="hinge-ring-0" type="cylinder" zaxis="1 0 0" size=".010 .010"/>
+        <geom name="pin-ring-0--1" type="cylinder" pos="-0.01 0 0" zaxis="1 0 0" size=".0055 .0006"/>
+        <geom name="pin-ring-0-1" type="cylinder" pos="0.01 0 0" zaxis="1 0 0" size=".0055 .0006"/>
+        <body name="ring-1" pos="0 0.046 0">
+          <joint name="ring-1" axis="1 0 0" range="-.40 2.95"/>
+          <geom name="bone-ring-1" class="digit" fromto="0 0 0 0 0.034 0"/>
+          <geom name="hinge-ring-1" type="cylinder" zaxis="1 0 0" size=".010 .010"/>
+          <geom name="pin-ring-1--1" type="cylinder" pos="-0.01 0 0" zaxis="1 0 0" size=".0055 .0006"/>
+          <geom name="pin-ring-1-1" type="cylinder" pos="0.01 0 0" zaxis="1 0 0" size=".0055 .0006"/>
+          <body name="ring-2" pos="0 0.034 0">
+            <joint name="ring-2" axis="1 0 0" range="-.40 2.95"/>
+            <geom name="bone-ring-2" class="digit" fromto="0 0 0 0 0.025 0"/>
+            <geom name="hinge-ring-2" type="cylinder" zaxis="1 0 0" size=".010 .010"/>
+            <geom name="pin-ring-2--1" type="cylinder" pos="-0.01 0 0" zaxis="1 0 0" size=".0055 .0006"/>
+            <geom name="pin-ring-2-1" type="cylinder" pos="0.01 0 0" zaxis="1 0 0" size=".0055 .0006"/>
+            <geom name="tip-ring" type="sphere" pos="0 0.025 0" size=".010" contype="1" conaffinity="3" mass=".004" friction=".7 .002 .0001"/>
+          </body>
+        </body>
+      </body>
+      <body name="little-base" pos="0.065 0.048 -.008">
+        <joint name="little-spread" axis="0 0 1" range="-.6 .6"/>
+        <joint name="little-0" axis="1 0 0" range="-.40 2.95"/>
+        <geom name="bone-little-0" class="digit" fromto="0 0 0 0 0.036 0"/>
+        <geom name="hinge-little-0" type="cylinder" zaxis="1 0 0" size=".010 .010"/>
+        <geom name="pin-little-0--1" type="cylinder" pos="-0.01 0 0" zaxis="1 0 0" size=".0055 .0006"/>
+        <geom name="pin-little-0-1" type="cylinder" pos="0.01 0 0" zaxis="1 0 0" size=".0055 .0006"/>
+        <body name="little-1" pos="0 0.036 0">
+          <joint name="little-1" axis="1 0 0" range="-.40 2.95"/>
+          <geom name="bone-little-1" class="digit" fromto="0 0 0 0 0.027 0"/>
+          <geom name="hinge-little-1" type="cylinder" zaxis="1 0 0" size=".010 .010"/>
+          <geom name="pin-little-1--1" type="cylinder" pos="-0.01 0 0" zaxis="1 0 0" size=".0055 .0006"/>
+          <geom name="pin-little-1-1" type="cylinder" pos="0.01 0 0" zaxis="1 0 0" size=".0055 .0006"/>
+          <body name="little-2" pos="0 0.027 0">
+            <joint name="little-2" axis="1 0 0" range="-.40 2.95"/>
+            <geom name="bone-little-2" class="digit" fromto="0 0 0 0 0.022 0"/>
+            <geom name="hinge-little-2" type="cylinder" zaxis="1 0 0" size=".010 .010"/>
+            <geom name="pin-little-2--1" type="cylinder" pos="-0.01 0 0" zaxis="1 0 0" size=".0055 .0006"/>
+            <geom name="pin-little-2-1" type="cylinder" pos="0.01 0 0" zaxis="1 0 0" size=".0055 .0006"/>
+            <geom name="tip-little" type="sphere" pos="0 0.022 0" size=".010" contype="1" conaffinity="3" mass=".004" friction=".7 .002 .0001"/>
+          </body>
+        </body>
+      </body>
+    </body>
+    <body name="cube" pos="0 0 .0251">
+      <freejoint/>
+      <geom name="core" type="box" size=".025 .025 .025" contype="2" conaffinity="1"
+            mass=".045" friction=".60 .002 .0001" solref=".004 1"/>
+      <geom name="citrine" type="box" pos="0 0 0.025" size=".022 .022 .0004"/>
+      <geom name="indigo" type="box" pos="0 0 -0.025" size=".022 .022 .0004"/>
+      <geom name="coral" type="box" pos="0.025 0 0" size=".0004 .022 .022"/>
+      <geom name="mint" type="box" pos="-0.025 0 0" size=".0004 .022 .022"/>
+      <geom name="azure" type="box" pos="0 0.025 0" size=".022 .0004 .022"/>
+      <geom name="orchid" type="box" pos="0 -0.025 0" size=".022 .0004 .022"/>
+    </body>
+  </worldbody>
+  <contact>
+    <!-- Each knuckle is anchored inside the fixed palm. -->
+    <exclude body1="hand" body2="thumb-base"/>
+    <exclude body1="hand" body2="middle-base"/>
+    <exclude body1="hand" body2="index-base"/>
+    <exclude body1="hand" body2="ring-base"/>
+    <exclude body1="hand" body2="little-base"/>
+  </contact>
+  <actuator>
+    <!-- thumb -->
+    <position joint="thumb-0"/>
+    <position joint="thumb-1"/>
+    <position joint="thumb-2"/>
+    <position joint="thumb-spin" kp=".18" kv=".003" forcerange="-.05 .05"/>
+    <!-- middle -->
+    <position joint="middle-0"/>
+    <position joint="middle-1"/>
+    <position joint="middle-2"/>
+    <position joint="middle-spin" kp=".18" kv=".003" forcerange="-.05 .05"/>
+    <!-- index -->
+    <position joint="index-spread"/>
+    <position joint="index-0"/>
+    <position joint="index-1"/>
+    <position joint="index-2"/>
+    <!-- ring -->
+    <position joint="ring-spread"/>
+    <position joint="ring-0"/>
+    <position joint="ring-1"/>
+    <position joint="ring-2"/>
+    <!-- little -->
+    <position joint="little-spread"/>
+    <position joint="little-0"/>
+    <position joint="little-1"/>
+    <position joint="little-2"/>
+  </actuator>
+</mujoco>
