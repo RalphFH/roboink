@@ -16,3 +16,5 @@ public/local/
 *.pt
 *.pth
 portable/
+# PPO training artifacts. Only selected, evaluated JSON goes into public/.
+runs/

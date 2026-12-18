@@ -12,8 +12,12 @@ const pushProject = {
   xml: 'push.xml',
   assets: [],                 // relative to the XML, e.g. ['meshes/link.stl']
   recording: null,            // e.g. 'local/run.json'
-  weights: null,              // e.g. 'local/actor.json' becomes ctx.weights
+  weights: 'push-ppo.json',   // e.g. 'local/actor.json' becomes ctx.weights
   live: createPush,
+  ppo: {
+    method: 'PPO · Contact control',
+    detail: 'A policy trained with PPO adjusts joint targets at 25 Hz during the push. Scripted IK handles approach, lift and recovery. Switch to IK to compare.',
+  },
   camera: {
     eye: [.54, -1.85, 1.28],
     focus: [0, .05, .31],
@@ -46,7 +50,7 @@ export const project = {
     { ...catchProject, short:'Catch',
       detail:'At 50 Hz, a 4 → 24 → 1 MLP predicts each landing coordinate from position and velocity. Inverse kinematics moves the bowl. Switch the MLP off to hold the arm still.' },
     { ...pushProject, short:'Push',
-      detail:'Each physics step, the controller recomputes the line through the puck and its target. A small offset keeps the tip in contact. Dragging applies a spring force and triggers a fresh approach.' },
+      detail:'Inverse kinematics guides the tip behind the puck. The arm updates its push direction every physics step. Switch to PPO to let a learned policy control the push.' },
     { ...balanceProject, short:'Balance', action:'Nudge', labels:{failed:'Fell'},
       detail:'A 4 → 12 → 1 MLP learned to imitate a stabilizing feedback law. It reads cart position, pole angle and both velocities at 100 Hz. Switch it off to cut motor force.' },
   ],

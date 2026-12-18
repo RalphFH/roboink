@@ -1,0 +1,4 @@
+# Install a CUDA-enabled PyTorch wheel for your driver first (see README).
+torch>=2.4,<3
+mujoco==4.2.0
+numpy>=1.26,<3

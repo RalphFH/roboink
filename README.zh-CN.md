@@ -2,13 +2,15 @@
 
 **为论文主页和现场报告制作可交互的 3D 机器人演示。** 导入 MuJoCo 场景或已有轨迹，观众就能旋转视角、慢放和回看动作。接入实时控制器后，还能拖动物体，观察机器人如何应对扰动。
 
-[打开在线演示](https://ralphfh.github.io/roboink/) · [嵌入项目网页](#嵌入项目网页) · [下载离线版](https://github.com/RalphFH/roboink/releases/tag/v0.2.0) · [English](README.md)
+[打开在线演示](https://ralphfh.github.io/roboink/) · [嵌入项目网页](#嵌入项目网页) · [下载离线版](https://github.com/RalphFH/roboink/releases/tag/v0.3.0) · [English](README.md)
 
 | [三碗套叠](https://ralphfh.github.io/roboink/#bowls) | [机械臂接球](https://ralphfh.github.io/roboink/#catch) |
 | --- | --- |
 | ![吸盘将红碗移到蓝碗上方](docs/preview.png) | ![球的实际飞行轨迹和移动中的接球碗](docs/catch.png) |
-| [推盘](https://ralphfh.github.io/roboink/#push) | [倒立摆](https://ralphfh.github.io/roboink/#balance) |
+| [推盘 · IK / PPO](https://ralphfh.github.io/roboink/?task=push&policy=ppo) | [倒立摆](https://ralphfh.github.io/roboink/#balance) |
 | ![机械臂将黄盘推向目标](docs/push.png) | ![小车移动以恢复平衡](docs/balance.png) |
+
+**试试 [PPO 推盘](https://ralphfh.github.io/roboink/?task=push&policy=ppo)**。点击桌垫选定目标，然后切换右上角的 IK / PPO 开关，让两种控制器从同一起点推向同一目标。网络直接在浏览器中运行。[训练和评估指南](tools/rl/README.md)
 
 ## 嵌入项目网页
 
@@ -19,7 +21,7 @@
         loading="lazy" style="width:100%; aspect-ratio:1.56; min-height:320px; border:0; border-radius:16px"></iframe>
 ```
 
-`task` 可选 bowls、catch、push、balance，URL 中的 `#push` 等片段优先。可加 `&paused=1` 暂停起播，`&view=solid` 或 `&view=regions` 切换初始画风。嵌入模式隐藏任务栏和录制工具。
+`task` 可选 bowls、catch、push、balance，URL 中的 `#push` 等片段优先。可加 `&paused=1` 暂停起播，`&view=solid` 或 `&view=regions` 切换初始画风。嵌入模式隐藏任务栏和录制工具。使用 `?embed=1&task=push&policy=ppo` 可以直接嵌入 PPO 推盘。
 
 如果要自行托管，运行 `npm run build`，通过 `npm run preview` 在本地检查效果。将 `dist/` 下的文件部署到静态目录，用该目录的网址替换上面代码中的演示地址。当前仓库通过 `gh-pages` 分支发布网页，单独推送 `main` 不会更新站点。
 
@@ -42,7 +44,7 @@ npm run dev
 | --- | --- | --- |
 | 三碗套叠 `#bowls` | 趁机械臂正在搬运，拖动蓝色底碗。套好的碗可以整组拖动。 | 状态机和逆运动学（IK）控制吸盘。碗沿三个方向平移，保持直立，用可切换的约束近似吸附和套叠。 |
 | 机械臂接球 `#catch` | 点击 **Next throw** 轮换五条抛球轨迹，或拖起橙球后松手。光点标记球已经过的位置。 | 同一个 4 → 24 → 1 的 MLP 按两个水平轴分别预测落点，每秒更新 50 次。IK 和关节伺服驱动接球碗，MuJoCo 模拟飞行和接触。 |
-| 推盘 `#push` | 拖动圆盘，点击桌垫更换目标。手动干预后停止自动换目标，重置可恢复。 | 控制器每一步都从盘心和目标重算方向，按盘和推杆的半径确定接触位置，IK 跟踪末端参考点。 |
+| 推盘 `#push` | 拖动圆盘，点击桌垫更换目标。手动干预后停止自动换目标，重置可恢复。 | 推盘阶段可切换 IK 和 PPO。两种模式都用 IK 靠近、抬起和重新定位。 |
 | 倒立摆 `#balance` | 拖动摆杆顶端，或点击 **Nudge** 对它施加短暂的力。 | 4 → 12 → 1 的 MLP 每秒读取 100 次小车位置、摆角和两者的速度，控制小车电机，力限制在 ±55 N。 |
 
 接球和倒立摆都有 **MLP on / off** 开关。关闭时，接球臂保持起始姿态，倒立摆电机输出为零。每次切换都会重新开始当前预设抛球或恢复初始摆角。手动施加的扰动不会自动重放。
@@ -116,7 +118,24 @@ function createMyController(ctx) {
 
 ## 复现示例控制器
 
-仓库里已包含两套独立训练的权重。运行 `npm run train` 会使用固定种子和 Adam 重新训练，覆盖 `public/catch.json` 和 `public/balance.json`。运行 `npm test` 会用 MuJoCo WASM 检查任务、控制逻辑、加载、渲染所用几何变换和轨迹插值。
+仓库里包含三套权重。推盘使用强化学习，接球和倒立摆使用监督学习。
+
+### PPO 推盘
+
+[训练脚本](tools/rl/train.py)用原生 MuJoCo 在 CPU 上并行采样，PyTorch 在 GPU 上进行策略推理和 PPO 更新。8 → 64 → 64 → 2 的网络以 25 Hz 输出两项关节增量，三处俯仰关节联动，让推杆保持竖直。训练时从推杆接近圆盘的状态开始，网页上由 IK 完成前后衔接。
+
+按[安装说明](tools/rl/README.md)准备好 CUDA 版 PyTorch 和 Python 依赖后，在项目根目录运行以下命令。
+
+```sh
+python tools/rl/train.py --device cuda --out runs/push
+npm run eval:push -- --weights runs/push/actor.json --seed 20261218 --trials 128
+```
+
+省略 `--weights runs/push/actor.json` 即可测试仓库自带的策略。在固定起点、128 个随机目标和 8 秒仿真时限下，IK 与 PPO 均完成全部目标，平均用时分别为 3.25 秒和 2.41 秒。把 PPO 输出置零后，成功次数为 0。两种模式的速度限制和接触高度不同，时间差不能单独归因于强化学习。
+
+### 接球与倒立摆
+
+运行 `npm run train` 会使用固定种子和 Adam 重新训练，覆盖 `public/catch.json` 和 `public/balance.json`。运行 `npm test` 会用 MuJoCo WASM 检查任务、控制逻辑、加载、渲染所用几何变换和轨迹插值。
 
 - [接球网络](tools/train_catch.js)用合成抛体状态和解析落点监督训练，输入为单个水平轴上的位置、球高、该轴速度和竖直速度，预测球落到 0.258 米高度时的水平坐标。5,000 个留出状态的单轴平均绝对误差为 5.22 毫米。[仿真测试](test/catch.test.js)另行检查五次预设抛球和三次手动落球后球是否留在碗里。
 - [倒立摆网络](tools/train_balance.js)学习模仿极点配置得到的线性反馈控制器。[仿真测试](test/balance.test.js)检查 32 组初始条件，2.5 秒后小车位置偏差均小于 1 厘米，摆角偏差均小于 0.01 弧度。两套网络都做了输出层置零对照。这些结果仅覆盖给定的仿真条件，过晚松手或过强扰动仍可能失败。

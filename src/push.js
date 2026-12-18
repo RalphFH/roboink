@@ -1,5 +1,7 @@
-// Scripted contact example for push.xml. All lengths in metres, time in seconds.
+// Scripted approach, with either IK or PPO during the push. Units are metres and seconds.
 // Joint order is pan, shoulder, elbow, wrist, then puck x, y, z, spin.
+import { contactPolicy, contactHeight } from './push_ppo.js';
+
 const start = [-0.29, -0.055];
 const hover = 0.185;
 const touch = 0.028;
@@ -22,11 +24,14 @@ function ik([x, y, z]) {
   return [Math.atan2(dy, dx), shoulder, -2 * half, 2 * half - shoulder];
 }
 
-export function createPush({ mj, model, data }) {
+export function createPush({ mj, model, data, weights, usePPO = false }) {
   if (model.nq !== 8 || model.nu !== 4) throw new Error('createPush expects the example model push.xml');
   const options = model.opt;
   const dt = options.timestep;
   options.delete();
+  const actor = weights ? contactPolicy(weights, dt) : null;
+  if (usePPO && !actor) throw Error('Missing PPO actor');
+  let network = usePPO;
   let goal, drag, phase, stage, target;
 
   function reset() {
@@ -64,6 +69,7 @@ export function createPush({ mj, model, data }) {
     const behind = (offset, z) => [x - ux * offset, y - uy * offset, z];
     const raise = () => move([target[0], target[1], hover], 0.42);
 
+    let controlWritten = false;
     if (drag) {
       raise();
       // A bounded spring-damper follows the pointer in the table plane.
@@ -72,6 +78,7 @@ export function createPush({ mj, model, data }) {
         force[i] = clamp(spring - 10 * v[i], -4, 4);
       }
     } else if (distance < 0.013 || (phase === 'success' && distance < 0.018)) {
+      if (network) stage = 'lift';
       if (raise() && Math.hypot(v[4], v[5]) < 0.02) phase = 'success';
     } else if (stage === 'lift' || phase === 'success') {
       phase = 'approach';
@@ -79,7 +86,10 @@ export function createPush({ mj, model, data }) {
     } else if (stage === 'align') {
       if (move(behind(clearance, hover), 0.50)) stage = 'lower';
     } else if (stage === 'lower') {
-      if (move(behind(clearance, touch), 0.31)) {
+      const approach = behind(clearance, touch);
+      if (network) approach[2] = contactHeight(approach[0], approach[1]);
+      if (move(approach, 0.31)) {
+        if (network) actor.start(ik(target));
         phase = 'push';
         stage = 'push';
       }
@@ -87,16 +97,27 @@ export function createPush({ mj, model, data }) {
       // Track a point just inside the puck, continually recomputing the push
       // direction. A large lateral error means the tip needs repositioning.
       const error = Math.hypot(target[0] - x + contact * ux, target[1] - y + contact * uy);
-      if (error > 0.055) replan();
-      else move(behind(contact - 0.009, touch), Math.min(0.185, 3 * distance));
+      if (error > (network ? .058 : .055)) replan();
+      else if (network) {
+        target = actor.step(data, goal);
+        controlWritten = true;
+      } else move(behind(contact - 0.009, touch), Math.min(0.185, 3 * distance));
     }
-    data.ctrl.set(ik(target));
+    if (!controlWritten) data.ctrl.set(ik(target));
     mj.mj_step(model, data);
   }
 
   reset();
   return {
     reset, step,
+    get network() { return network; },
+    setNetwork(value) {
+      if (value && !actor) throw Error('Missing PPO actor');
+      const currentGoal = goal;
+      network = value;
+      reset();
+      goal = currentGoal;
+    },
     get puck() { return [data.qpos[4], data.qpos[5], touch + data.qpos[6]]; },
     get goal() { return [...goal]; },
     get phase() { return phase; },

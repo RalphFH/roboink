@@ -2,13 +2,15 @@
 
 **Interactive 3D robot demos for project pages and live talks.** Turn a MuJoCo scene or a recorded trajectory into line art that visitors can orbit, slow down and replay. With a live controller, they can move objects and see the robot respond.
 
-[Open the live gallery](https://ralphfh.github.io/roboink/) · [Embed a demo](#embed-a-task) · [Offline download](https://github.com/RalphFH/roboink/releases/tag/v0.2.0) · [中文说明](README.zh-CN.md)
+[Open the live gallery](https://ralphfh.github.io/roboink/) · [Embed a demo](#embed-a-task) · [Offline download](https://github.com/RalphFH/roboink/releases/tag/v0.3.0) · [中文说明](README.zh-CN.md)
 
 | [Bowl stack](https://ralphfh.github.io/roboink/#bowls) | [Ball catch](https://ralphfh.github.io/roboink/#catch) |
 | --- | --- |
 | ![Vacuum gripper carrying a coral bowl to a blue bowl](docs/preview.png) | ![Orange ball in flight toward a moving catcher](docs/catch.png) |
-| [Puck push](https://ralphfh.github.io/roboink/#push) | [Pole balance](https://ralphfh.github.io/roboink/#balance) |
+| [Puck push · IK / PPO](https://ralphfh.github.io/roboink/?task=push&policy=ppo) | [Pole balance](https://ralphfh.github.io/roboink/#balance) |
 | ![Arm pushing a yellow puck toward a target](docs/push.png) | ![Cart recovering from a disturbance](docs/balance.png) |
+
+**Try the [PPO push](https://ralphfh.github.io/roboink/?task=push&policy=ppo).** Click the mat to set a target, then switch between IK and PPO to repeat it from the same start. The policy runs in your browser. [Training and evaluation guide](tools/rl/README.md)
 
 ## Embed a task
 
@@ -20,7 +22,7 @@ Paste this snippet into a project page to show the [ball catch demo](https://ral
         style="width:100%; aspect-ratio:1.56; min-height:320px; border:0; border-radius:16px"></iframe>
 ```
 
-`embed=1` hides the task list and recording tools. Set `task` to `bowls`, `catch`, `push` or `balance`. A URL fragment such as `#push` takes precedence. Add `paused=1` to start paused or `view=solid` or `view=regions` for other rendering modes. For your own site, run `npm run build`, check it locally with `npm run preview`, and host the contents of `dist/` in a static directory. Replace the gallery URL in the snippet with that directory. This repository serves its built files from the `gh-pages` branch. Updating `main` alone does not redeploy the site.
+`embed=1` hides the task list and recording tools. Set `task` to `bowls`, `catch`, `push` or `balance`. Add `&policy=ppo` to `?embed=1&task=push` to start in PPO mode. A URL fragment such as `#push` takes precedence. Add `paused=1` to start paused or `view=solid` or `view=regions` for other rendering modes. For your own site, run `npm run build`, check it locally with `npm run preview`, and host the contents of `dist/` in a static directory. Replace the gallery URL in the snippet with that directory. This repository serves its built files from the `gh-pages` branch. Updating `main` alone does not redeploy the site.
 
 ## Run locally
 
@@ -39,7 +41,7 @@ Open the loopback URL printed by Vite. For a conference talk or a laptop without
 | --- | --- | --- |
 | `#bowls` | Move the blue bowl during a transfer. Drag a nested stack. | A state machine and inverse kinematics (IK) steer the suction cup. Each upright bowl has three slide joints. Switchable constraints approximate suction and nesting. |
 | `#catch` | Cycle through five throws. Drag the ball and release to drop it. | A shared 4 → 24 → 1 MLP predicts the two horizontal landing coordinates at 50 Hz. IK and joint servos move the catcher. MuJoCo simulates flight and contact. The dots show past positions. |
-| `#push` | Drag the puck, then click the mat to change the goal. | The arm computes a contact point behind the puck and updates its push direction every step. IK tracks the reference. Contact and friction move the puck. |
+| `#push` | Drag the puck, then click the mat to change the goal. | Switch between IK and a learned PPO contact policy. Scripted IK handles approach, lift and recovery in both modes. |
 | `#balance` | Pull the tip or press **Nudge** to disturb the pole. | A 4 → 12 → 1 MLP observes cart position, pole angle and both velocities at 100 Hz. The motor receives a force capped at ±55 N. |
 
 **Compare with the MLP off.** In Ball catch, the switch restarts the current preset throw with the arm holding its initial position. In Pole balance, it restarts from the same tilt with zero motor force. Turn the network back on to repeat the trial. Manual perturbations are not replayed by the switch.
@@ -94,12 +96,16 @@ Git ignores `public/local/`. The production build copies only the declared task 
 
 ## Reproduce the learned controllers
 
+The optional [PPO trainer](tools/rl/README.md) uses PyTorch for learning and native MuJoCo for parallel rollouts. Run `npm run eval:push` to compare the exported actor with IK and a zero-output control in WebAssembly. No Python dependencies are needed for evaluation.
+
+The catch and balance demos have separate supervised training scripts.
+
 ```sh
 npm run train
 npm test
 ```
 
-Training uses deterministic samplers and Adam in Node.js. The command overwrites both JSON weight files. The two small networks use separate supervised targets.
+Training uses deterministic samplers and Adam in Node.js. The command overwrites `catch.json` and `balance.json` only. The two small networks use separate supervised targets.
 
 - [Catch training](tools/train_catch.js) samples projectile states and computes analytic landing labels at a height of 0.258 m. The network takes `[p, z, v_p, v_z]` for each horizontal axis and predicts that axis's landing coordinate. The mean absolute error was 5.22 mm on 5,000 fresh synthetic states. The [simulation tests](test/catch.test.js) also check that the ball stays in the catcher after each of the five preset throws and three manual drops.
 - [Balance training](tools/train_balance.js) fits a bounded pole-placement controller on synthetic states. The network outputs a normalized motor command. The [simulation tests](test/balance.test.js) check recovery to within 1 cm and 0.01 rad after 2.5 simulated seconds across 32 initial states, plus impulse and drag recovery.

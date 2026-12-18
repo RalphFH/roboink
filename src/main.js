@@ -40,6 +40,12 @@ function showError(error) {
   $('notice').classList.add('error')
 }
 
+function showController({method = '', detail = ''}) {
+  $('description').dataset.method = method
+  $('method').textContent = method
+  $('detail').textContent = detail
+}
+
 let runtime, generation=0, cleanup
 async function init() {
   const request = ++generation
@@ -50,9 +56,8 @@ async function init() {
   $('title').textContent = project.title
   document.title = project.title + ' · RoboInk'
   $('description').textContent = project.description || ''
-  $('description').dataset.method = project.method || ''
-  $('method').textContent = project.method || ''
-  $('detail').textContent = project.detail || ''
+  const usePPO = !!project.ppo && params.get('policy') === 'ppo'
+  showController(usePPO ? project.ppo : project)
   $('tools').hidden = true
   $('notice').hidden = false
   $('notice').classList.remove('error')
@@ -74,6 +79,7 @@ async function init() {
   const model = loadModel(mj,xml,Object.fromEntries(assets))
   const data = new mj.MjData(model)
   const ctx = {mj,model,data,weights}
+  if (project.ppo) ctx.usePPO = usePPO
   const release = () => { data.delete(); model.delete() }
   cleanup = release
   const opt = model.opt
@@ -115,10 +121,21 @@ async function init() {
     $('action').hidden = !!replay || !project.action || (!!capture && !!live.next)
     $('network').hidden = !!replay || !live?.setNetwork
     if (live?.setNetwork) {
-      $('network').disabled = !!capture
-      $('network').setAttribute('aria-checked',String(live.network))
-      $('network').querySelector('span').textContent = live.network ? 'MLP on' : 'MLP off'
-      $('network').title = (live.network ? 'Disable' : 'Enable') + ' the network and restart this trial'
+      const toggle = $('network')
+      toggle.disabled = !!capture
+      toggle.classList.toggle('compare',!!project.ppo)
+      toggle.setAttribute('aria-checked',String(live.network))
+      toggle.setAttribute('aria-label',project.ppo ? 'PPO for puck contact (off uses IK)' : 'MLP controller')
+      const label = toggle.querySelector('span')
+      if (project.ppo) {
+        const ppoActive = replay ? clip.network === true : live.network
+        showController(ppoActive ? project.ppo : project)
+        label.textContent = 'IK'
+        toggle.title = 'Switch to ' + (live.network ? 'IK' : 'PPO') + ' for puck contact and restart this trial'
+      } else {
+        label.textContent = live.network ? 'MLP on' : 'MLP off'
+        toggle.title = (live.network ? 'Disable' : 'Enable') + ' the network and restart this trial'
+      }
     }
     document.body.classList.toggle('replay',!!replay)
     $('back').hidden = !live || !replay
@@ -219,7 +236,7 @@ async function init() {
     cancelDrag()
     live.setNetwork(!live.network)
     bank = atGoal = idleTime = 0
-    auto = true
+    if (!project.ppo) auto = true
     pause(false)
     controls()
   }
