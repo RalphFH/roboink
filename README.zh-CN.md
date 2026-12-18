@@ -2,7 +2,16 @@
 
 **为论文主页和现场报告制作可交互的 3D 机器人演示。** 导入 MuJoCo 场景或已有轨迹，观众就能旋转视角、慢放和回看动作。接入实时控制器后，还能拖动物体，观察机器人如何应对扰动。
 
-[打开在线演示](https://ralphfh.github.io/roboink/) · [嵌入项目网页](#嵌入项目网页) · [下载离线版](https://github.com/RalphFH/roboink/releases/tag/v0.3.0) · [English](README.md)
+[打开在线演示](https://ralphfh.github.io/roboink/) · [嵌入项目网页](#嵌入项目网页) · [下载离线版](https://github.com/RalphFH/roboink/releases/tag/v0.4.0) · [English](README.md)
+
+[![双臂三球杂耍、手内转方块和四足背臂稳杆的仿真动图](docs/showcase.webp)](https://ralphfh.github.io/roboink/)
+
+[干扰双臂杂耍](https://ralphfh.github.io/roboink/#juggle) · [转动掌中方块](https://ralphfh.github.io/roboink/#hand) · [摇晃桥面](https://ralphfh.github.io/roboink/#bridge)
+
+动图由三段 MuJoCo 仿真以不同倍速渲染。打开链接后，三个场景都在浏览器里实时运行，直接读取仿真状态做反馈控制。其中，过桥场景的背臂使用训练好的 PPO 策略。
+
+<details>
+<summary>另外四个示例</summary>
 
 | [三碗套叠](https://ralphfh.github.io/roboink/#bowls) | [机械臂接球](https://ralphfh.github.io/roboink/#catch) |
 | --- | --- |
@@ -12,16 +21,18 @@
 
 **试试 [PPO 推盘](https://ralphfh.github.io/roboink/?task=push&policy=ppo)**。点击桌垫选定目标，然后切换右上角的 IK / PPO 开关，让两种控制器从同一起点推向同一目标。网络直接在浏览器中运行。[训练和评估指南](tools/rl/README.md)
 
+</details>
+
 ## 嵌入项目网页
 
-把下面这段 HTML 粘贴到论文主页，就能嵌入[接球演示](https://ralphfh.github.io/roboink/?embed=1&task=catch)。仿真和渲染都在访客的浏览器里完成。
+把下面这段 HTML 粘贴到论文主页，就能嵌入[三球杂耍](https://ralphfh.github.io/roboink/?embed=1&task=juggle)。仿真和渲染都在访客的浏览器里完成。
 
 ```html
-<iframe src="https://ralphfh.github.io/roboink/?embed=1&amp;task=catch" title="Interactive robot demo" allowfullscreen
+<iframe src="https://ralphfh.github.io/roboink/?embed=1&amp;task=juggle" title="Three-ball cascade" allowfullscreen
         loading="lazy" style="width:100%; aspect-ratio:1.56; min-height:320px; border:0; border-radius:16px"></iframe>
 ```
 
-`task` 可选 bowls、catch、push、balance，URL 中的 `#push` 等片段优先。可加 `&paused=1` 暂停起播，`&view=solid` 或 `&view=regions` 切换初始画风。嵌入模式隐藏任务栏和录制工具。使用 `?embed=1&task=push&policy=ppo` 可以直接嵌入 PPO 推盘。
+`task` 可选 juggle、hand、bridge、bowls、catch、push、balance，URL 中的 `#push` 等片段优先。可加 `&paused=1` 暂停起播，`&view=solid` 或 `&view=regions` 切换初始画风。嵌入模式隐藏任务栏和录制工具。使用 `?embed=1&task=push&policy=ppo` 可以直接嵌入 PPO 推盘。过桥默认使用 PPO，`?task=bridge&policy=classic` 可切换为解析反馈。
 
 如果要自行托管，运行 `npm run build`，通过 `npm run preview` 在本地检查效果。将 `dist/` 下的文件部署到静态目录，用该目录的网址替换上面代码中的演示地址。当前仓库通过 `gh-pages` 分支发布网页，单独推送 `main` 不会更新站点。
 
@@ -38,14 +49,19 @@ npm run dev
 
 打开终端显示的本地地址。使用支持 WebGL 2 的浏览器。要离线演示，运行 `npm run standalone`，双击生成的 **`portable/RoboInk.html`**。这个文件包含仿真引擎、渲染器和所选任务的数据，无需启动服务。常规网页构建使用 `npm run build`，预览使用 `npm run preview`。
 
-### 四个示例
+### 七个演示
 
 | 任务 | 怎么玩 | 控制方式 |
 | --- | --- | --- |
+| 双臂杂耍 `#juggle` | 点 **Nudge** 横向干扰最高的球，慢放观察球拍的接抛动作。 | 两条三关节机械臂根据球的位置、速度预测落点，用 IK 调整球拍。三颗球都是自由刚体，从空中起步，靠接触力改变方向。机械臂和扰动都位于同一平面。 |
+| 手内转方块 `#hand` | 横向拖动方块设定目标角，松手后对齐最近的面。 | 五指手将自由方块推到中间再夹起，拇指和中指的电动指垫靠摩擦带动方块绕单轴旋转。用高度和角度反馈修正动作。 |
+| 四足背臂稳杆 `#bridge` | 抬起桥面一端或拉杆顶，切换 **Classic / PPO**。 | 四足用 IK 和关节伺服对角小跑，脚底接触推动机身前进。机身能前后、上下移动及俯仰。背臂只有肩关节受控，杆的转轴无驱动。 |
 | 三碗套叠 `#bowls` | 趁机械臂正在搬运，拖动蓝色底碗。套好的碗可以整组拖动。 | 状态机和逆运动学（IK）控制吸盘。碗沿三个方向平移，保持直立，用可切换的约束近似吸附和套叠。 |
 | 机械臂接球 `#catch` | 点击 **Next throw** 轮换五条抛球轨迹，或拖起橙球后松手。光点标记球已经过的位置。 | 同一个 4 → 24 → 1 的 MLP 按两个水平轴分别预测落点，每秒更新 50 次。IK 和关节伺服驱动接球碗，MuJoCo 模拟飞行和接触。 |
 | 推盘 `#push` | 拖动圆盘，点击桌垫更换目标。手动干预后停止自动换目标，重置可恢复。 | 推盘阶段可切换 IK 和 PPO。两种模式都用 IK 靠近、抬起和重新定位。 |
 | 倒立摆 `#balance` | 拖动摆杆顶端，或点击 **Nudge** 对它施加短暂的力。 | 4 → 12 → 1 的 MLP 每秒读取 100 次小车位置、摆角和两者的速度，控制小车电机，力限制在 ±55 N。 |
+
+运行 `npm run eval:showcase` 可以复测前三个演示。固定测试包括连续 240 秒杂耍（每 517 毫秒施加一次横向扰动）、30 次自动转动和 30 次模拟拖动，以及 10 组桥面冲击。测试期间失败不会自动重开。
 
 接球和倒立摆都有 **MLP on / off** 开关。关闭时，接球臂保持起始姿态，倒立摆电机输出为零。每次切换都会重新开始当前预设抛球或恢复初始摆角。手动施加的扰动不会自动重放。
 
@@ -119,6 +135,12 @@ function createMyController(ctx) {
 ## 复现示例控制器
 
 仓库里包含三套权重。推盘使用强化学习，接球和倒立摆使用监督学习。
+
+### 过桥稳杆
+
+[训练环境](tools/rl/pole_env.py)从过桥 MJCF 取出原背臂、杆和电机，在受随机外力的滑台上训练。用线性二次调节器（LQR）初始化网络，再用 PPO 更新。网页中 4 → 32 → 1 的策略以 100 Hz 读取背臂和杆在世界坐标系中的角度及角速度，直接输出肩部力矩。腿部步态由独立控制器产生。
+
+运行 `npm run eval:bridge` 可在完整的四足和桥面模型上复测。每组 20 秒，在 10 个不同相位分别施加周期性桥面冲击。PPO 和解析控制均通过 10 组，肩部力矩置零后通过 0 组。PPO 的杆倾角均方根为 1.87°，低于解析控制的 2.34°，峰值为 15.76°，高于解析控制的 9.51°。完整训练命令与判定条件见[训练说明](tools/rl/README.md#bridge-balance)。
 
 ### PPO 推盘
 

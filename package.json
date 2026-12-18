@@ -1,6 +1,6 @@
 {
   "name": "roboink",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Embeddable 3D robot demos with line art, live interaction and motion replay.",
   "type": "module",
@@ -10,6 +10,8 @@
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --test test/*.test.js",
     "train": "node tools/train_catch.js && node tools/train_balance.js",
+    "eval:showcase": "node tools/eval_manipulation.mjs && npm run eval:bridge",
+    "eval:bridge": "node tools/eval_bridge.mjs",
     "eval:push": "node tools/eval_push.mjs",
     "standalone": "npm run build && node tools/pack.mjs"
   },

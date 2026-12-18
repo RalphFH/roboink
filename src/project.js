@@ -1,3 +1,7 @@
+import { juggleProject } from './juggle.js'
+import { handProject } from './hand.js'
+import { bridgeProject } from './bridge.js'
+import { createCrossing } from './bridge_ppo.js'
 import { bowlsProject } from './bowls.js'
 import { balanceProject } from './balance.js'
 import { catchProject } from './catch.js'
@@ -45,7 +49,15 @@ const pushProject = {
 // For one task, export its config directly. For a gallery give every task an id.
 export const project = {
   tasks: [
-    { ...bowlsProject, labels:{success:'Stack complete'}, short:'Stack',
+    { ...juggleProject, group:'Showcase', short:'Juggle' },
+    handProject,
+    { ...bridgeProject, weights:'bridge-ppo.json', live:createCrossing,
+      defaultPPO:true, baseline:'Classic',
+      ppo:{
+        method:'Gait IK · PPO balance',
+        detail:'The legs follow a diagonal trot. A 4 → 32 → 1 network reads the arm and pole angles and speeds at 100 Hz, then commands shoulder torque. Switch to Classic for analytic feedback.',
+      } },
+    { ...bowlsProject, group:'Examples', labels:{success:'Stack complete'}, short:'Stack',
       detail:'The arm steers a suction cup using inverse kinematics. Each bowl stays upright on three slide joints. Switchable MuJoCo constraints model suction and seating. A stack slides as one unit.' },
     { ...catchProject, short:'Catch',
       detail:'At 50 Hz, a 4 → 24 → 1 MLP predicts each landing coordinate from position and velocity. Inverse kinematics moves the bowl. Switch the MLP off to hold the arm still.' },

@@ -18,21 +18,21 @@ button {display:inline-flex; flex-shrink:0; align-items:center; justify-content:
 button:hover {background:#25292f;color:white}
 button:focus-visible,input:focus-visible {outline:2px solid var(--gold); outline-offset:2px}
 button:disabled {opacity:.45;cursor:default}
-#library {display:flex;flex-direction:column; width:clamp(215px,19.4vw,272px); padding:30px 17px 26px;
+#library {display:flex;flex-direction:column; width:clamp(235px,20vw,278px); padding:clamp(14px,3vh,30px) 14px;
   border-right:1px solid var(--border); background:#0c0e11; overflow:auto}
 .brand {display:flex; align-items:center; gap:10px; font-size:23px; letter-spacing:-1px; font-weight:650; padding-left:12px}
-.eyebrow {font-size:11px; text-transform:uppercase; font-weight:580; color:#969da9; letter-spacing:1.55px; margin:46px 14px 14px}
-#tasks {display:grid;gap:6px}
-#tasks button {justify-content:flex-start; gap:15px; height:62px; padding:0 14px; font-size:15px; border:1px solid transparent; letter-spacing:-.25px}
-#tasks svg {width:34px;height:34px;flex-shrink:0;stroke:none}
+.eyebrow {font-size:11px; text-transform:uppercase; font-weight:580; color:#969da9; letter-spacing:1.55px; margin:clamp(10px,2.6vh,28px) 14px 6px}
+#tasks {display:grid;gap:3px}
+#tasks button {justify-content:flex-start; gap:11px; height:clamp(40px,6.3vh,59px); padding:0 11px; font-size:14px; border:1px solid transparent; letter-spacing:-.25px}
+#tasks svg {width:30px;height:30px;flex-shrink:0;stroke:none}
 #tasks button[aria-pressed=true] {background:#202329; border-color:#32363d; color:white}
 #tasks button[aria-pressed=true]::after {content:"";width:6px;height:6px;margin-left:auto;background:var(--gold);border-radius:50%}
 .short {display:none}
-#inspector {margin:auto 14px 0;padding-top:30px}
-#inspector h2 {border-top:1px solid var(--border);padding-top:22px;margin:0 0 13px}
+#inspector {margin:auto 14px 0;padding-top:18px}
+#inspector h2 {border-top:1px solid var(--border);padding-top:15px;margin:0 0 7px}
 #method {font-size:14px;font-weight:540;letter-spacing:-.25px}
 #detail {margin:7px 0 0;color:var(--muted);font-size:13px;line-height:1.6;text-wrap:pretty}
-.engine {display:flex;align-items:center;gap:8px;font-family:ui-monospace,monospace; margin:30px 14px 0;font-size:11px;color:#9096a2}
+.engine {display:flex;align-items:center;gap:8px;font-family:ui-monospace,monospace; margin:17px 14px 0;font-size:11px;color:#9096a2}
 .engine i {display:block;width:9px;height:9px;border-radius:2px;box-shadow:0 0 0 1px #78818f,inset 0 0 0 2px #101215;background:#98a3af}
 header,footer,.help,#timeline,#status {position:absolute;left:var(--pad);right:var(--pad);display:flex;align-items:center;pointer-events:none}
 header {top:max(env(safe-area-inset-top),26px);align-items:flex-start;gap:12px}
@@ -77,14 +77,9 @@ footer {bottom:max(env(safe-area-inset-bottom),23px);justify-content:center;gap:
 #seek {flex:1;min-width:0;accent-color:var(--gold);cursor:pointer}
 .replay .help,.embed .middle,.embed #library,.single #library {display:none}
 @media(min-width:921px) and (max-height:810px) {
-  #library {padding:20px 14px}
-  .eyebrow {margin:25px 14px 10px}
-  #tasks button {height:50px}
-  #tasks svg {width:30px;height:30px}
-  #inspector {padding-top:18px}
-  #inspector h2 {padding-top:15px;margin-bottom:8px}
+  #library {padding:16px 14px}
+  .eyebrow {margin-top:14px}
   #detail {font-size:12.5px;line-height:1.5}
-  .engine {margin-top:18px}
 }
 @media(max-width:920px) {
   body {flex-direction:column}
@@ -92,23 +87,23 @@ footer {bottom:max(env(safe-area-inset-bottom),23px);justify-content:center;gap:
   #library .eyebrow,#inspector,.engine,#tasks button[aria-pressed=true]::after {display:none}
   .brand {font-size:19px;gap:5px;padding:0}
   #tasks {display:flex;gap:4px;margin-left:auto}
-  #tasks button {height:46px;gap:8px;font-size:13px;padding:0 12px}
+  #tasks button {height:46px;gap:6px;font-size:13px;padding:0 6px}
   #tasks svg {width:28px;height:28px}
   #description {max-width:350px}
-}
-@media(max-width:735px) {
-  #library {padding:9px 12px;gap:6px}
-  #tasks button {gap:5px;padding:0 8px}
   .task-name {display:none}
   .short {display:inline}
+}
+@media(max-width:810px) {
+  #library {padding:7px 8px}
+  .brand {display:none}
+  #tasks {width:100%;gap:2px}
+  #tasks button {flex:1;min-width:0;flex-direction:column;height:48px;gap:1px;font-size:11px;padding:0}
 }
 @media(max-width:600px) {
   :root {--pad:16px}
   header {top:16px}
   h1 {font-size:19px;letter-spacing:-.6px}
   .brand,#description,#orbit,#record span {display:none}
-  #tasks {margin:0;width:100%;gap:3px}
-  #tasks button {flex:1;min-width:0;padding:0 2px;font-size:12px;gap:4px}
   #tasks svg {width:24px;height:24px}
   .segmented button {min-width:39px; height:28px; padding:0 7px; font-size:12px}
   #status {top:47px;font-size:12px}
@@ -123,7 +118,7 @@ footer {bottom:max(env(safe-area-inset-bottom),23px);justify-content:center;gap:
 }
 @media(max-width:385px) {
   #action {position:absolute;bottom:91px;height:32px}
-  #tasks button {flex-direction:column;gap:1px;height:48px;font-size:11px}
+  #tasks button {font-size:10px}
   #target {display:none}
 }
 @media(max-width:600px) and (min-height:740px) and (max-aspect-ratio:11/20) {
@@ -133,7 +128,7 @@ footer {bottom:max(env(safe-area-inset-bottom),23px);justify-content:center;gap:
 @media(max-height:645px) {
   #description,.engine,#detail {display:none}
   #status {top:64px}
-  .eyebrow {margin-top:28px}
+  .eyebrow {margin-top:10px}
 }
 @media(max-height:510px) {
   #library {padding:4px 10px}
@@ -161,3 +156,11 @@ footer {bottom:max(env(safe-area-inset-bottom),23px);justify-content:center;gap:
   #action {position:static;height:37px}
   footer:has(#action:not([hidden])) .middle {display:none}
 }
+
+@media(max-width:810px) and (max-height:510px), (max-width:345px) {
+  #tasks button {height:35px}
+  .short {display:none}
+}
+#metric {font-size:12px;color:#c6d1da}
+#metric:not(:empty)::before {content:'·';color:#808892;margin-right:9px}
+@media(max-width:385px), (max-height:510px) { #metric {display:none} }

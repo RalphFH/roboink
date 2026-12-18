@@ -7,7 +7,7 @@
   <title>RoboInk · Interactive robot demos</title>
   <meta name="description" content="Explore robot demos in 3D line art. Drag objects, orbit the scene and replay motion. Runs in your browser with MuJoCo and WebGL.">
   <meta property="og:title" content="RoboInk · Interactive robot demos">
-  <meta property="og:description" content="Move a bowl mid-lift, drop a ball or interrupt a push. Watch the robot respond in real time.">
+  <meta property="og:description" content="Nudge a juggling ball, rotate a cube or rock a bridge. Watch the robot respond in real time.">
   <meta property="og:type" content="website">
   <link rel="icon" type="image/svg+xml" href="./mark.svg">
   <link rel="stylesheet" href="./src/style.css">
@@ -15,7 +15,6 @@
 <body>
   <aside id="library" aria-label="Task library">
     <div class="brand"><img src="./mark.svg" width="30" height="30" alt="">RoboInk</div>
-    <div class="eyebrow">Tasks</div>
     <nav id="tasks" aria-label="Choose a task"></nav>
     <section id="inspector">
       <h2 class="eyebrow">Controller</h2>
@@ -39,7 +38,7 @@
     </header>
     <div id="notice" role="status">Loading MuJoCo…</div>
     <div id="tools" hidden>
-      <div id="status"><i></i><span id="mode">Live</span><span id="phase"></span></div>
+      <div id="status"><i></i><span id="mode">Live</span><span id="phase"></span><span id="metric"></span></div>
       <button id="network" role="switch" aria-label="MLP controller" aria-checked="true" hidden>
         <span>MLP on</span><i></i>
       </button>

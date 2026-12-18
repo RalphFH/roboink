@@ -68,42 +68,48 @@ export function createViewer(canvas, {mj, model, data}, project) {
   }
 
   // Trail samples are actual positions, never a predicted flight path.
-  const trace = meshes.find(m => project.trail && m.userData.name === project.trail)
-  const dots = []
-  const history = []
-  if (trace) {
-    const sphere = new T.SphereGeometry(.0075,12,8)
-    const ink = inkMaterial({ink:'#ffb885',stroke:.66},ids.size+1,renderer.shared)
-    for (let i=0;i<19;i++) {
+  const trails = Array.isArray(project.trail) ? project.trail :
+    project.trail ? [{name:project.trail}] : []
+  const traces = trails.map(({name,color='#ffb885',radius=.008,duration=.54},index) => {
+    const mesh = meshes.find(m => m.userData.name === name)
+    if (!mesh) throw new Error('No visible geom for trail: '+name)
+    const sphere = new T.SphereGeometry(radius,12,8)
+    const ink = inkMaterial({ink:color,solid:color,stroke:.48},ids.size+index+1,renderer.shared)
+    const dots = Array.from({length:19}, (_,i) => {
       const dot = new T.Mesh(sphere,ink)
       dot.scale.setScalar(1-i/25)
       scene.add(dot)
-      dots.push(dot)
+      return dot
+    })
+    const history = []
+    return {
+      update() {
+        const pos = new T.Vector3().setFromMatrixPosition(mesh.matrix)
+        const t = data.time, last = history[0]
+        if (last && (t<last.t || t-last.t>.12 || pos.distanceTo(last.pos)>.42)) history.length=0
+        if (!history.length || t-history[0].t >= duration/dots.length) history.unshift({t,pos})
+        history.length = Math.min(history.length,dots.length+1)
+        for(let i=0;i<dots.length;i++) {
+          const past=history[i+1]
+          dots[i].visible=!!past && past.pos.distanceTo(pos)>.045 && t-past.t<=duration
+          if (dots[i].visible) dots[i].position.copy(past.pos)
+        }
+      },
+      dispose() { sphere.dispose(); ink.dispose() },
     }
-  }
-  function updateTrace() {
-    const pos = new T.Vector3().setFromMatrixPosition(trace.matrix)
-    const t = data.time
-    if (history.length && (t<history[0].t || pos.distanceTo(history[0].pos)>.19)) history.length=0
-    if (!history.length || t-history[0].t >= .03) history.unshift({t,pos})
-    history.length = Math.min(history.length,dots.length+1)
-    for(let i=0;i<dots.length;i++) {
-      const past=history[i+1]
-      dots[i].visible=!!past && past.pos.distanceTo(pos)>.045 && t-past.t<.7
-      if (dots[i].visible) dots[i].position.copy(past.pos)
-    }
-  }
+  })
   function draw(changed, goal) {
     if (!changed && !dirty) return
     for (const mesh of meshes) applyPose(mesh,data)
-    if (trace) updateTrace()
+    for (const trace of traces) trace.update()
     renderer.draw(scene,camera,goal)
     dirty = false
   }
   function dispose() {
     observer.disconnect()
     orbit.dispose()
-    for(const obj of [...meshes,...dots.slice(0,1)]) {
+    for (const trace of traces) trace.dispose()
+    for (const obj of meshes) {
       obj.geometry.dispose()
       obj.material.dispose()
     }

@@ -1,10 +1,10 @@
-# Train a puck-pushing policy
+# Train PPO policies for RoboInk
 
-[Try the trained policy](https://ralphfh.github.io/roboink/?task=push&policy=ppo) · [Return to the gallery](../../README.md)
+[Balance on the bridge](https://ralphfh.github.io/roboink/#bridge) · [Train the shoulder](#bridge-balance) · [Try puck pushing](https://ralphfh.github.io/roboink/?task=push&policy=ppo) · [Return to the gallery](../../README.md)
 
-Drag the puck or click a new target. Use the **IK / PPO** switch to repeat the selected target from the original start. The browser runs the exported actor locally. You only need Python to train a new policy.
+Both demos run the exported actors locally in the browser. Python is only used for training. Choose a task after setting up the shared environment.
 
-## Train and evaluate
+## Setup
 
 Run the following from the repository root with Python 3.12. Install a CUDA build of PyTorch suited to your driver in the virtual environment. The [PyTorch installer](https://pytorch.org/get-started/locally/) provides the matching command.
 
@@ -14,6 +14,42 @@ source .venv/bin/activate
 # Install the CUDA build of PyTorch here, then install the remaining dependencies.
 python -m pip install -r tools/rl/requirements.txt
 python -c 'import torch; assert torch.cuda.is_available(), "Check your PyTorch CUDA installation"'
+```
+
+## Bridge balance
+
+Use this command to reproduce the training configuration for the shipped [actor](../../public/bridge-ppo.json). On a shared host, select an allocated GPU with `CUDA_VISIBLE_DEVICES`. Native MuJoCo runs the physics on CPU workers. PyTorch runs inference and PPO optimization on the selected device.
+
+```sh
+python tools/rl/train.py --task pole --device cuda --seed 42 --updates 180 \
+  --envs 192 --horizon 64 --threads 6 --minibatch 2048 --out runs/pole
+npm ci
+npm run eval:bridge -- --weights runs/pole/initial.json
+npm run eval:bridge -- --weights runs/pole/actor.json
+```
+
+[The training scene](pole_env.py) extracts the same shoulder, pole and motor from [bridge.xml](../../public/bridge.xml) and places them on a 12 kg sliding base. Trials randomize the initial angles, speeds, sinusoidal forces and short gusts. A linearization of the upright dynamics supplies an LQR gain for the initial slope of a bias-free 4 → 32 → 1 tanh network. PPO then optimizes balance, angular speed and effort over 2,211,840 decisions. Episodes last up to 3 s and terminate early for excessive tilt. The gait and bridge are introduced at evaluation.
+
+[The web controller](../../src/bridge_ppo.js) reads world-frame arm angle, pole angle and their respective rates. It divides the inputs by [0.32, 0.16, 2, 1] in radians and radians per second. Every five 2 ms physics ticks it applies 10 × tanh(actor output) N·m to the shoulder. A separate IK controller moves the legs. Switching to **Classic** restarts the same scene with analytic arm feedback at 500 Hz.
+
+### Full-scene check
+
+`npm run eval:bridge` runs the shipped weights in MuJoCo WASM. Each of ten 20 s trials applies a 93 N·m bridge torque for 136 ms every 4 s, starting at a different phase. The sign opposes the current deck tilt. A pass requires a full out-and-back crossing and no failure through the end. A pole tilt over 1 rad or body height below 0.3 m ends a trial.
+
+| Shoulder controller | Passed | One-way crossings | RMS tilt | Peak tilt |
+| --- | ---: | ---: | ---: | ---: |
+| LQR-initialized network before PPO | 9 / 10 | 29 | 3.82° | 57.32° |
+| PPO, 100 Hz | 10 / 10 | 30 | 1.87° | 15.76° |
+| Classic feedback, 500 Hz | 10 / 10 | 30 | 2.34° | 9.51° |
+| Zero torque | 0 / 10 | 0 | 19.29° | 57.74° |
+
+Angles include all simulated samples up to termination. The phases are deterministic and the leg gait is shared. These results cover the planar chassis and this disturbance schedule. To try a new model, copy its evaluated `actor.json` to `public/bridge-ppo.json` and run `npm test` and `npm run standalone`.
+
+## Puck pushing
+
+Drag the puck or click a new target. Use the **IK / PPO** switch to repeat the selected target from the original start.
+
+```sh
 python tools/rl/train.py --device cuda --seed 42 --out runs/push
 ```
 

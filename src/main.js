@@ -56,7 +56,7 @@ async function init() {
   $('title').textContent = project.title
   document.title = project.title + ' · RoboInk'
   $('description').textContent = project.description || ''
-  const usePPO = !!project.ppo && params.get('policy') === 'ppo'
+  const usePPO = !!project.ppo && (params.has('policy') ? params.get('policy') === 'ppo' : !!project.defaultPPO)
   showController(usePPO ? project.ppo : project)
   $('tools').hidden = true
   $('notice').hidden = false
@@ -125,13 +125,14 @@ async function init() {
       toggle.disabled = !!capture
       toggle.classList.toggle('compare',!!project.ppo)
       toggle.setAttribute('aria-checked',String(live.network))
-      toggle.setAttribute('aria-label',project.ppo ? 'PPO for puck contact (off uses IK)' : 'MLP controller')
+      const baseline = project.baseline ?? 'IK'
+      toggle.setAttribute('aria-label',project.ppo ? 'PPO for ' + project.title + ' (off uses ' + baseline + ')' : 'MLP controller')
       const label = toggle.querySelector('span')
       if (project.ppo) {
         const ppoActive = replay ? clip.network === true : live.network
         showController(ppoActive ? project.ppo : project)
-        label.textContent = 'IK'
-        toggle.title = 'Switch to ' + (live.network ? 'IK' : 'PPO') + ' for puck contact and restart this trial'
+        label.textContent = baseline
+        toggle.title = 'Switch to ' + (live.network ? baseline : 'PPO') + ' and restart this trial'
       } else {
         label.textContent = live.network ? 'MLP on' : 'MLP off'
         toggle.title = (live.network ? 'Disable' : 'Enable') + ' the network and restart this trial'
@@ -205,7 +206,7 @@ async function init() {
       }
     }
     else atGoal = 0
-    if (auto && live.perturb && !capture && (idleTime += dt) > 4) {
+    if (auto && live.perturb && project.autoPerturb !== false && !capture && (idleTime += dt) > 4) {
       live.perturb()
       idleTime=0
     }
@@ -221,6 +222,7 @@ async function init() {
     dirty = false
     $('mode').textContent = paused ? 'Paused' : replay ? 'Replay' : capture ? 'Recording' : 'Live'
     $('status').style.color = paused ? 'var(--muted)' : capture ? '#fa9393' : 'var(--mint)'
+    $('metric').textContent = project.metric?.(data) ?? ''
     if (replay) {
       $('clock').textContent = replay.time.toFixed(2)+'s'
       $('seek').value = replay.time

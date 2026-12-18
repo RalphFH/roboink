@@ -1,0 +1,153 @@
+<mujoco model="RoboInk rocker crossing">
+  <compiler angle="radian"/>
+  <option timestep=".002" integrator="implicitfast" cone="elliptic"/>
+  <default>
+    <geom contype="0" conaffinity="0" type="box" rgba=".13 .17 .22 1"/>
+    <default class="leg">
+      <joint axis="0 -1 0" damping=".1" armature=".009"/>
+      <position kp="760" kv="5.6" forcerange="-46 46"/>
+    </default>
+    <default class="pad">
+      <geom type="sphere" size=".034" contype="1" conaffinity="2" friction="1.3 .006 .001"
+            solref=".007 1" solimp=".96 .99 .001"/>
+    </default>
+  </default>
+  <worldbody>
+    <geom name="base" size=".40 .39 .03" pos="0 0 .03"/>
+    <geom name="core" size=".129 .278 .143" pos="0 0 .2"/>
+    <geom name="slope1" type="capsule" fromto="-.25 -.306 .074 0 -.306 .352" size=".056"/>
+    <geom name="slope2" type="capsule" fromto=".25 -.306 .074 0 -.306 .352" size=".056"/>
+    <geom name="slope3" type="capsule" fromto="-.25 .306 .074 0 .306 .352" size=".056"/>
+    <geom name="slope4" type="capsule" fromto=".25 .306 .074 0 .306 .352" size=".056"/>
+    <geom name="axle" type="cylinder" size=".03 .36" pos="0 0 .36" zaxis="0 1 0"/>
+    <geom name="hub1" type="cylinder" size=".095 .04" pos="0 -.326 .36" zaxis="0 1 0"/>
+    <geom name="hub2" type="cylinder" size=".095 .04" pos="0 .326 .36" zaxis="0 1 0"/>
+    <geom name="bolt1" type="cylinder" size=".052 .01" pos="0 -.361 .36" zaxis="0 1 0"/>
+    <geom name="bolt2" type="cylinder" size=".052 .01" pos="0 .361 .36" zaxis="0 1 0"/>
+    <body name="rocker" pos="0 0 .36">
+      <joint name="tilt" axis="0 1 0" damping="76" stiffness="790" range="-.18 .18"/>
+      <inertial mass="15" pos="0 0 0" diaginertia=".48 12.17 12.58"/>
+      <!-- One continuous contact surface. Each visual half is a grab handle. -->
+      <geom name="deck" size="1.56 .276 .043" contype="2" conaffinity="1" rgba="0 0 0 0"/>
+      <geom name="left" size=".78 .276 .043" pos="-.78 0 0"/>
+      <geom name="right" size=".78 .276 .043" pos=".78 0 0"/>
+      <geom name="leftRail" size=".764 .007 .009" pos="-.764 -.277 .021"/>
+      <geom name="rightRail" size=".764 .007 .009" pos=".764 -.277 .021"/>
+      <geom name="leftEdge" size=".764 .007 .009" pos="-.764 .277 .021"/>
+      <geom name="rightEdge" size=".764 .007 .009" pos=".764 .277 .021"/>
+      <geom name="leftEnd" size=".068 .281 .045" pos="-1.499 0 0"/>
+      <geom name="rightEnd" size=".068 .281 .045" pos="1.499 0 0"/>
+      <geom name="leftTick1" size=".005 .06 .0006" pos="-0.25 0 .043"/>
+      <geom name="leftTick2" size=".005 .06 .0006" pos="-0.50 0 .043"/>
+      <geom name="leftTick3" size=".005 .06 .0006" pos="-0.75 0 .043"/>
+      <geom name="leftTick4" size=".005 .06 .0006" pos="-1.00 0 .043"/>
+      <geom name="leftTick5" size=".005 .06 .0006" pos="-1.25 0 .043"/>
+      <geom name="rightTick1" size=".005 .06 .0006" pos="0.25 0 .043"/>
+      <geom name="rightTick2" size=".005 .06 .0006" pos="0.50 0 .043"/>
+      <geom name="rightTick3" size=".005 .06 .0006" pos="0.75 0 .043"/>
+      <geom name="rightTick4" size=".005 .06 .0006" pos="1.00 0 .043"/>
+      <geom name="rightTick5" size=".005 .06 .0006" pos="1.25 0 .043"/>
+    </body>
+    <!-- A sagittal-plane floating base. No rail drive or torso actuator. -->
+    <body name="trunk">
+      <joint name="x" type="slide" axis="1 0 0"/>
+      <joint name="z" type="slide" axis="0 0 1"/>
+      <joint name="pitch" axis="0 1 0"/>
+      <inertial mass="10.8" pos="0 0 .009" diaginertia=".079 .445 .48"/>
+      <geom name="chassis" size=".29 .117 .075"/>
+      <geom name="spine" size=".247 .111 .019" pos="0 0 .074"/>
+      <geom name="sensor" size=".066 .107 .065" pos=".309 0 .02"/>
+      <geom name="visor" size=".057 .111 .029" pos=".328 0 .034"/>
+      <geom name="vent" size=".089 .12 .028" pos="-.108 0 0"/>
+      <geom name="pedestal" type="cylinder" pos="0 0 .108" zaxis="0 1 0" size=".061 .076"/>
+      <geom name="pivotCap" type="cylinder" pos="0 0 .108" zaxis="0 1 0" size=".037 .079"/>
+      <body name="thigh0" pos="0.242 -0.155 0">
+        <joint name="hip0" class="leg" range="-2.2 1.2"/>
+        <inertial mass=".36" pos="0 0 -.10" diaginertia=".0018 .0018 .0006"/>
+        <geom name="hipcap0" type="cylinder" size=".062 .043" zaxis="0 1 0"/>
+        <geom name="bearing0" type="cylinder" size=".037 .046" zaxis="0 1 0"/>
+        <geom name="upper0" type="capsule" fromto="0 0 0 0 0 -.224" size=".037"/>
+        <body name="shin0" pos="0 0 -.224">
+          <joint name="knee0" class="leg" range=".08 2.8"/>
+          <inertial mass=".19" pos="0 0 -.10" diaginertia=".001 .001 .0002"/>
+          <geom name="knuckle0" type="cylinder" size=".043 .041" zaxis="0 1 0"/>
+          <geom name="pin0" type="cylinder" size=".022 .044" zaxis="0 1 0"/>
+          <geom name="lower0" type="capsule" fromto="0 0 0 0 0 -.224" size=".021"/>
+          <geom name="foot0" class="pad" pos="0 0 -.224"/>
+        </body>
+      </body>
+      <body name="thigh1" pos="0.242 0.155 0">
+        <joint name="hip1" class="leg" range="-2.2 1.2"/>
+        <inertial mass=".36" pos="0 0 -.10" diaginertia=".0018 .0018 .0006"/>
+        <geom name="hipcap1" type="cylinder" size=".062 .043" zaxis="0 1 0"/>
+        <geom name="bearing1" type="cylinder" size=".037 .046" zaxis="0 1 0"/>
+        <geom name="upper1" type="capsule" fromto="0 0 0 0 0 -.224" size=".037"/>
+        <body name="shin1" pos="0 0 -.224">
+          <joint name="knee1" class="leg" range=".08 2.8"/>
+          <inertial mass=".19" pos="0 0 -.10" diaginertia=".001 .001 .0002"/>
+          <geom name="knuckle1" type="cylinder" size=".043 .041" zaxis="0 1 0"/>
+          <geom name="pin1" type="cylinder" size=".022 .044" zaxis="0 1 0"/>
+          <geom name="lower1" type="capsule" fromto="0 0 0 0 0 -.224" size=".021"/>
+          <geom name="foot1" class="pad" pos="0 0 -.224"/>
+        </body>
+      </body>
+      <body name="thigh2" pos="-0.242 -0.155 0">
+        <joint name="hip2" class="leg" range="-2.2 1.2"/>
+        <inertial mass=".36" pos="0 0 -.10" diaginertia=".0018 .0018 .0006"/>
+        <geom name="hipcap2" type="cylinder" size=".062 .043" zaxis="0 1 0"/>
+        <geom name="bearing2" type="cylinder" size=".037 .046" zaxis="0 1 0"/>
+        <geom name="upper2" type="capsule" fromto="0 0 0 0 0 -.224" size=".037"/>
+        <body name="shin2" pos="0 0 -.224">
+          <joint name="knee2" class="leg" range=".08 2.8"/>
+          <inertial mass=".19" pos="0 0 -.10" diaginertia=".001 .001 .0002"/>
+          <geom name="knuckle2" type="cylinder" size=".043 .041" zaxis="0 1 0"/>
+          <geom name="pin2" type="cylinder" size=".022 .044" zaxis="0 1 0"/>
+          <geom name="lower2" type="capsule" fromto="0 0 0 0 0 -.224" size=".021"/>
+          <geom name="foot2" class="pad" pos="0 0 -.224"/>
+        </body>
+      </body>
+      <body name="thigh3" pos="-0.242 0.155 0">
+        <joint name="hip3" class="leg" range="-2.2 1.2"/>
+        <inertial mass=".36" pos="0 0 -.10" diaginertia=".0018 .0018 .0006"/>
+        <geom name="hipcap3" type="cylinder" size=".062 .043" zaxis="0 1 0"/>
+        <geom name="bearing3" type="cylinder" size=".037 .046" zaxis="0 1 0"/>
+        <geom name="upper3" type="capsule" fromto="0 0 0 0 0 -.224" size=".037"/>
+        <body name="shin3" pos="0 0 -.224">
+          <joint name="knee3" class="leg" range=".08 2.8"/>
+          <inertial mass=".19" pos="0 0 -.10" diaginertia=".001 .001 .0002"/>
+          <geom name="knuckle3" type="cylinder" size=".043 .041" zaxis="0 1 0"/>
+          <geom name="pin3" type="cylinder" size=".022 .044" zaxis="0 1 0"/>
+          <geom name="lower3" type="capsule" fromto="0 0 0 0 0 -.224" size=".021"/>
+          <geom name="foot3" class="pad" pos="0 0 -.224"/>
+        </body>
+      </body>
+      <!-- A single driven arm and an unactuated pendulum. -->
+      <body name="boom" pos="0 0 .108">
+        <joint name="swing" type="hinge" axis="0 1 0" range="-.95 .95" damping=".06" armature=".002"/>
+        <inertial pos="0 0 .19" mass=".56" diaginertia=".009 .009 .001"/>
+        <geom name="strut" type="capsule" size=".031" fromto="0 0 0 0 0 .34"/>
+        <geom name="cuff" type="cylinder" size=".041 .043" pos="0 0 .077"/>
+        <geom name="swivel" type="cylinder" size=".047 .053" zaxis="0 1 0" pos="0 0 .34"/>
+        <body name="pole" pos="0 0 .34">
+          <joint name="lean" type="hinge" axis="0 1 0" damping=".0005"/>
+          <inertial pos="0 0 .375" mass=".135" diaginertia=".0024 .0024 .00024"/>
+          <geom name="axis" type="cylinder" size=".024 .057" zaxis="0 1 0"/>
+          <geom name="rod" type="cylinder" size=".012 .211" pos="0 0 .211"/>
+          <geom name="collar" type="cylinder" size=".021 .028" pos="0 0 .368"/>
+          <geom name="tip" type="sphere" size=".051" pos="0 0 .445"/>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <position name="hip_servo0" joint="hip0" class="leg"/>
+    <position name="knee_servo0" joint="knee0" class="leg"/>
+    <position name="hip_servo1" joint="hip1" class="leg"/>
+    <position name="knee_servo1" joint="knee1" class="leg"/>
+    <position name="hip_servo2" joint="hip2" class="leg"/>
+    <position name="knee_servo2" joint="knee2" class="leg"/>
+    <position name="hip_servo3" joint="hip3" class="leg"/>
+    <position name="knee_servo3" joint="knee3" class="leg"/>
+    <motor name="balance" joint="swing" gear="1" ctrlrange="-14 14"/>
+  </actuator>
+</mujoco>
